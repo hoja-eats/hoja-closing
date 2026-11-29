@@ -104,7 +104,7 @@ th:nth-child(2),td:nth-child(2){text-align:left}
   <div class="card">
     <h3 style="margin-top:0">每日明細</h3>
     <div style="overflow-x:auto"><table id="daily-table">
-      <thead><tr><th>店別</th><th>日期</th><th>開早現金</th><th>淨營業額</th><th>人事成本</th><th>人事%</th><th>現金</th><th>刷卡</th><th>外帶</th><th>Cash Tips</th><th>Card Tips</th><th>Tips%</th><th>留底</th><th>袋中現金</th><th>結帳人</th></tr></thead>
+      <thead><tr><th>店別</th><th>日期</th><th>開早現金</th><th>淨營業額</th><th>人事成本</th><th>人事%</th><th>現金</th><th>刷卡</th><th>外帶</th><th>Cash Tips</th><th>Card Tips</th><th>Tips%</th><th>留底</th><th>Env點算</th><th>袋中現金</th><th>結帳人</th></tr></thead>
       <tbody id="daily-body"></tbody>
     </table></div>
     <p class="muted" id="daily-empty" style="display:none">這個區間沒有資料。</p>
@@ -324,6 +324,8 @@ function render(){
     var o = findOpening(r.store, r.date);
     var floatCell = (r.floatTotal === null || r.floatTotal === undefined || r.floatTotal === 0) ? "—" : money(r.floatTotal);
     var floatBad = (r.floatTotal !== null && r.floatTotal !== undefined && r.floatTotal !== 0 && round2(r.floatTotal) !== 250);
+    var envCell = (r.envTotal === null || r.envTotal === undefined || r.envTotal === 0 || r.envTotal === "") ? "—" : money(r.envTotal);
+    var envBad = (r.envTotal !== null && r.envTotal !== undefined && r.envTotal !== 0 && r.envTotal !== "" && round2(r.envTotal) !== round2(parseFloat(r.envelope)||0));
     var lb = findLabor(r.store, r.date);
     var laborCell = lb ? "<b>" + money(lb.laborCost) + "</b>" + (lb.status === "暫定" ? ' <span class="muted">暫定</span>' : "") : "—";
     var lpctVal = (lb && (parseFloat(r.netSales)||0) > 0) ? (parseFloat(lb.laborCost)||0) / (parseFloat(r.netSales)||0) * 100 : null;
@@ -334,6 +336,7 @@ function render(){
       '<td>' + money(r.takeout) + '</td><td>' + money(r.cashTips) + '</td><td>' + money(r.cardTips) + '</td>' +
       '<td>' + ((parseFloat(r.tipsPct)||0)*100).toFixed(2) + '%</td>' +
       '<td' + (floatBad ? ' class="flag"' : '') + '>' + floatCell + '</td>' +
+      '<td' + (envBad ? ' class="flag"' : '') + '>' + envCell + '</td>' +
       '<td>' + money(r.envelope) + '</td><td>' + (r.server || "") + '</td></tr>';
   }).join("");
   $("daily-body").innerHTML = body;

@@ -243,9 +243,19 @@
       <div class="bignum" id="s-envelope">$0.00</div>
       <div class="rowline"><span class="k"><span data-i18n="closingLbl">Closing Till</span> <small>收銀機留底</small></span><span class="v" id="s-closing">$250.00</span></div>
       <div class="rowline"><span class="k"><span data-i18n="floatTotalLbl">留底點算</span> <small>Float Count</small></span><span class="v" id="s-float">—</span></div>
+      <div class="rowline"><span class="k"><span data-i18n="envCountLbl">Envelope 點算</span> <small>Envelope Count</small></span><span class="v" id="s-env">—</span></div>
       <div class="rowline"><span class="k"><span data-i18n="cashTipsLbl">Cash Tips</span> <small>現金小費</small></span><span class="v" id="s-cashtips">$0.00</span></div>
       <div class="rowline total"><span class="k"><span data-i18n="totalTipsLbl">Total Tips</span> <small>小費合計</small></span><span class="v" id="s-totalips">$0.00</span></div>
       <div class="hint" id="s-week" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card">
+      <h2><span data-i18n="envCountTitle">✉️ Envelope Cash 點算（最後步驟）</span> <span class="en">Envelope Count</span></h2>
+      <div class="hint" data-i18n="envCountHint">送出前最後一步：把要放進信封的現金逐面額再數一次，合計應等於 Envelope Cash；不等也沒關係，照實輸入、不要湊數，差額會註記在紀錄上。</div>
+      <div id="edenoms"></div>
+      <div class="rowline total"><span class="k"><span data-i18n="envCountTotalLbl">點算合計</span> <small>Counted Total</small></span><span class="v" id="o-envcount">$0.00</span></div>
+      <div class="rowline"><span class="k"><span data-i18n="envelopeLbl">Envelope Cash</span> <small>Target</small></span><span class="v" id="o-envtarget">$0.00</span></div>
+      <div class="flag" id="env-flag"></div>
     </div>
 
     <button class="btn" id="btn-submit" onclick="submitForm()" data-i18n="btnSubmit">送出今日結帳 ✓</button>
@@ -264,6 +274,8 @@
 
     <div id="admin-main" style="display:none">
       <div class="seg">
+        <button id="rng-t" onclick="setRange('t')" data-i18n="rngToday">今日</button>
+        <button id="rng-y" onclick="setRange('y')" data-i18n="rngYesterday">昨日</button>
         <button id="rng-7" class="on" onclick="setRange(7)" data-i18n="rng7">近 7 天</button>
         <button id="rng-28" onclick="setRange(28)" data-i18n="rng28">近 4 週</button>
         <button id="rng-0" onclick="setRange(0)" data-i18n="rngAll">全部</button>
@@ -434,6 +446,8 @@ var I18N = {
   rng7:{zh:"近 7 天",en:"Last 7 days"},
   rng28:{zh:"近 4 週",en:"Last 4 weeks"},
   rngAll:{zh:"全部",en:"All"},
+  rngToday:{zh:"今日",en:"Today"},
+  rngYesterday:{zh:"昨日",en:"Yesterday"},
   chartTitle:{zh:"📈 每日淨營業額",en:"📈 Daily Net Sales"},
   daysTitle:{zh:"📋 每日明細",en:"📋 Daily Details"},
   weeksTitle:{zh:"🗓 週結算（週日–週六）",en:"🗓 Weekly Settlement (Sun–Sat)"},
@@ -489,6 +503,13 @@ var I18N = {
   floatOk:{zh:"✓ 留底剛好 $250",en:"✓ Float is exactly $250"},
   floatShort:{zh:"留底還差 {amt}",en:"Float is {amt} short"},
   floatOver:{zh:"留底多出 {amt}",en:"Float is {amt} over"},
+  envCountTitle:{zh:"✉️ Envelope Cash 點算（最後步驟）",en:"✉️ Envelope Count (Final Step)"},
+  envCountHint:{zh:"送出前最後一步：把要放進信封的現金逐面額再數一次，合計應等於 Envelope Cash；不等也沒關係，照實輸入、不要湊數，差額會註記在紀錄上。",en:"Final step before submitting: count the cash going into the envelope by denomination. The total should equal the Envelope Cash; if it doesn't, enter the real count — do not fudge it. The difference is noted on the record."},
+  envCountTotalLbl:{zh:"點算合計",en:"Counted Total"},
+  envCountLbl:{zh:"Envelope 點算",en:"Envelope Count"},
+  envOk:{zh:"✓ Envelope 點算相符",en:"✓ Envelope count matches"},
+  envShort:{zh:"點算少 {amt}（與 Envelope Cash 不符）",en:"Counted {amt} less than Envelope Cash"},
+  envOver:{zh:"點算多 {amt}（與 Envelope Cash 不符）",en:"Counted {amt} more than Envelope Cash"},
   submittedNote:{zh:"✓ 已送出 {date} 的收店報表（袋中現金 {env}、Total Tips {tips}）。",en:"✓ Closing report for {date} submitted (Envelope Cash {env}, Total Tips {tips})."},
   submittedToast:{zh:"✓ 已送出並同步到試算表（{date}）",en:"✓ Submitted & synced to Sheets ({date})"},
   submitLocalToast:{zh:"✓ 已儲存（本機模式，{date}）",en:"✓ Saved on this device ({date})"},
@@ -616,6 +637,16 @@ function buildFloatDenoms(){
   });
   $("fdenoms").innerHTML = html;
 }
+function buildEnvDenoms(){
+  var html = "";
+  DENOMS.forEach(function(d, i){
+    var label = d >= 1 ? "$"+d : (d*100)+"¢";
+    html += '<div class="denom"><span class="face">'+label+'</span>' +
+      '<input type="number" min="0" step="1" inputmode="numeric" id="ed-'+i+'" placeholder="0" oninput="recalc()">' +
+      '<span class="amt" id="ea-'+i+'">$0.00</span></div>';
+  });
+  $("edenoms").innerHTML = html;
+}
 function countsObj(){
   var o = {}; DENOMS.forEach(function(d, i){ o[d] = num("dn-"+i); }); return o;
 }
@@ -626,6 +657,9 @@ function calc(){
   var fcounts = {}; var ftotal = 0;
   DENOMS.forEach(function(d, i){ var c = num("fd-"+i); fcounts[d] = c; ftotal += d * c; var fa = $("fa-"+i); if (fa) fa.textContent = money(d*c); });
   ftotal = round2(ftotal);
+  var ecounts = {}; var etotal = 0;
+  DENOMS.forEach(function(d, i){ var c = num("ed-"+i); ecounts[d] = c; etotal += d * c; var ea = $("ea-"+i); if (ea) ea.textContent = money(d*c); });
+  etotal = round2(etotal);
   var actual = round2(till + num("f-opendiff") + num("f-c1") + num("f-c2") + num("f-c3"));
   var envelope = round2(till - FLOAT_AMT);
   var closing = round2(till - envelope);
@@ -635,7 +669,7 @@ function calc(){
   var tipsPct = dineIn > 0 ? totalTips / dineIn : 0;
   return { counts:counts, till:till, actual:actual, envelope:envelope, closing:closing,
            cashTips:cashTips, totalTips:totalTips, dineIn:dineIn, tipsPct:tipsPct,
-           floatCounts:fcounts, floatTotal:ftotal };
+           floatCounts:fcounts, floatTotal:ftotal, envCounts:ecounts, envTotal:etotal };
 }
 function updateWeekLine(c){
   var el = $("s-week"); if (!el) return;
@@ -665,6 +699,15 @@ function recalc(){
   $("o-float").textContent = money(c.floatTotal);
   var fdiff = round2(c.floatTotal - FLOAT_AMT);
   $("s-float").textContent = c.floatTotal === 0 ? "—" : money(c.floatTotal) + (fdiff === 0 ? " ✓" : " (" + (fdiff > 0 ? "+" : "−") + money(Math.abs(fdiff)) + ")");
+  $("o-envcount").textContent = money(c.envTotal);
+  $("o-envtarget").textContent = money(c.envelope);
+  var ediff = round2(c.envTotal - c.envelope);
+  $("s-env").textContent = c.envTotal === 0 ? "—" : money(c.envTotal) + (ediff === 0 ? " ✓" : " (" + (ediff > 0 ? "+" : "−") + money(Math.abs(ediff)) + ")");
+  var ef = $("env-flag");
+  if (c.envTotal === 0){ ef.className = "flag"; ef.textContent = ""; }
+  else if (ediff === 0){ ef.className = "flag ok"; ef.textContent = t("envOk"); }
+  else if (ediff < 0){ ef.className = "flag warn"; ef.textContent = t("envShort", { amt: money(-ediff) }); }
+  else { ef.className = "flag warn"; ef.textContent = t("envOver", { amt: money(ediff) }); }
   var ff = $("float-flag");
   if (c.floatTotal === 0){ ff.className = "flag"; ff.textContent = ""; }
   else if (fdiff === 0){ ff.className = "flag ok"; ff.textContent = t("floatOk"); }
@@ -707,6 +750,8 @@ function collectRecord(){
     tipsPct: Math.round(c.tipsPct*10000)/10000,
     floatCounts: c.floatCounts,
     floatTotal: c.floatTotal > 0 ? c.floatTotal : null,
+    envCounts: c.envCounts,
+    envTotal: c.envTotal > 0 ? c.envTotal : null,
 
     submittedAt: new Date().toISOString()
   };
@@ -879,6 +924,7 @@ function fillEntryForm(rec){
   setVal("f-server", rec.server || "");
   DENOMS.forEach(function(d, i){ setVal("dn-"+i, rec.counts ? (rec.counts[d] || "") : ""); });
   DENOMS.forEach(function(d, i){ setVal("fd-"+i, rec.floatCounts ? (rec.floatCounts[d] || "") : ""); });
+  DENOMS.forEach(function(d, i){ setVal("ed-"+i, rec.envCounts ? (rec.envCounts[d] || "") : ""); });
   setVal("f-opendiff", rec.openDiff || "");
   var cl = rec.claims || [];
   for (var k = 0; k < 3; k++){
@@ -896,6 +942,7 @@ function clearEntryForm(){
   setVal("f-server", "");
   DENOMS.forEach(function(d, i){ setVal("dn-"+i, ""); });
   DENOMS.forEach(function(d, i){ setVal("fd-"+i, ""); });
+  DENOMS.forEach(function(d, i){ setVal("ed-"+i, ""); });
   ["f-opendiff","f-c1","f-c2","f-c3","f-cashsales","f-cardtips","f-netsales","f-takeout","f-cardsales"].forEach(function(id){ setVal(id, ""); });
   ["f-c1n","f-c2n","f-c3n"].forEach(function(id){ setVal(id, ""); });
 }
@@ -999,7 +1046,7 @@ function tryPin(){
 }
 function setRange(d){
   rangeDays = d;
-  [7,28,0].forEach(function(x){ $("rng-"+x).classList.toggle("on", x===d); });
+  [7,28,0,"t","y"].forEach(function(x){ $("rng-"+x).classList.toggle("on", x===d); });
   renderAdmin();
 }
 function loadAdmin(){
@@ -1026,6 +1073,8 @@ function loadAdmin(){
   }
 }
 function inRange(rec){
+  if (rangeDays === "t") return rec.date === isoOf(new Date());
+  if (rangeDays === "y"){ var yd = new Date(); yd.setDate(yd.getDate() - 1); return rec.date === isoOf(yd); }
   if (rangeDays === 0) return true;
   var cut = new Date(); cut.setDate(cut.getDate() - (rangeDays - 1));
   return rec.date >= isoOf(cut);
@@ -1070,7 +1119,7 @@ function renderAdmin(){
   // daily table
   var openMap = {};
   allOpenings.forEach(function(o){ openMap[(o.store||"") + "|" + o.date] = o; });
-  var th = "<tr><th>"+t("thStore")+"</th><th>"+t("thDate")+"</th><th>"+t("thOpenCash")+"</th><th>"+t("thNet")+"</th><th>"+t("thLabor")+"</th><th>"+t("thLaborPct")+"</th><th>"+t("thCash")+"</th><th>"+t("thCard")+"</th><th>"+t("thTakeout")+"</th><th>Cash Tips</th><th>Card Tips</th><th>Tips%</th><th>"+t("thDiff")+"</th><th>"+t("floatTotalLbl")+"</th><th>"+t("thEnv")+"</th><th>"+t("thServer")+"</th></tr>";
+  var th = "<tr><th>"+t("thStore")+"</th><th>"+t("thDate")+"</th><th>"+t("thOpenCash")+"</th><th>"+t("thNet")+"</th><th>"+t("thLabor")+"</th><th>"+t("thLaborPct")+"</th><th>"+t("thCash")+"</th><th>"+t("thCard")+"</th><th>"+t("thTakeout")+"</th><th>Cash Tips</th><th>Card Tips</th><th>Tips%</th><th>"+t("thDiff")+"</th><th>"+t("floatTotalLbl")+"</th><th>"+t("envCountLbl")+"</th><th>"+t("thEnv")+"</th><th>"+t("thServer")+"</th></tr>";
   var tb = rows.slice().reverse().map(function(r){
     var o = openMap[(r.store||"") + "|" + r.date];
     var oc = "—";
@@ -1080,10 +1129,13 @@ function renderAdmin(){
     var lCell = lb ? "<b>" + money(lb.laborCost) + "</b>" + (lb.status === "暫定" ? ' <span class="muted">' + t("laborProv") + "</span>" : "") : "—";
     var lpV = (lb && (parseFloat(r.netSales)||0) > 0) ? (parseFloat(lb.laborCost)||0) / (parseFloat(r.netSales)||0) * 100 : null;
     var lpCell = lpV === null ? "—" : '<span style="font-weight:700;color:' + (lpV >= 30 ? "#b91c1c" : (lpV >= 25 ? "#b45309" : "inherit")) + '">' + lpV.toFixed(1) + "%</span>";
+    var evN = parseFloat(r.envTotal);
+    var ec = (r.envTotal === undefined || r.envTotal === null || r.envTotal === "" || !evN) ? "—" :
+      (Math.abs(evN - (parseFloat(r.envelope)||0)) > 0.001 ? '<span style="color:var(--bad);font-weight:700">'+money(evN)+"</span>" : money(evN));
     var ftN = parseFloat(r.floatTotal);
     var ft = (r.floatTotal === undefined || r.floatTotal === null || r.floatTotal === "" || !ftN) ? "—" :
       (Math.abs(ftN - FLOAT_AMT) > 0.001 ? '<span style="color:var(--bad);font-weight:700">'+money(ftN)+"</span>" : money(ftN));
-    return "<tr><td>"+storeName(r.store||"")+"</td><td>"+r.date.slice(5)+" "+(r.weekday||"")+"</td><td>"+oc+"</td><td>"+money(r.netSales)+"</td><td>"+lCell+"</td><td>"+lpCell+"</td><td>"+money(r.cashSales)+"</td><td>"+money(r.cardSales)+"</td><td>"+money(r.takeout)+"</td><td>"+money(r.cashTips)+"</td><td>"+money(r.cardTips)+"</td><td>"+((parseFloat(r.tipsPct)||0)*100).toFixed(1)+"%</td><td>"+((parseFloat(r.openDiff)||0)!==0 ? money(r.openDiff) : "—")+"</td><td>"+ft+"</td><td>"+money(r.envelope)+"</td><td>"+(r.server||"")+"</td></tr>";
+    return "<tr><td>"+storeName(r.store||"")+"</td><td>"+r.date.slice(5)+" "+(r.weekday||"")+"</td><td>"+oc+"</td><td>"+money(r.netSales)+"</td><td>"+lCell+"</td><td>"+lpCell+"</td><td>"+money(r.cashSales)+"</td><td>"+money(r.cardSales)+"</td><td>"+money(r.takeout)+"</td><td>"+money(r.cashTips)+"</td><td>"+money(r.cardTips)+"</td><td>"+((parseFloat(r.tipsPct)||0)*100).toFixed(1)+"%</td><td>"+((parseFloat(r.openDiff)||0)!==0 ? money(r.openDiff) : "—")+"</td><td>"+ft+"</td><td>"+ec+"</td><td>"+money(r.envelope)+"</td><td>"+(r.server||"")+"</td></tr>";
   }).join("");
   $("tbl-days").innerHTML = th + tb;
   // weekly table (Sun-Sat)
@@ -1173,6 +1225,7 @@ function refreshLocalCount(){
 /* ---------- 初始化 ---------- */
 buildDenoms();
 buildFloatDenoms();
+buildEnvDenoms();
 $("f-date").value = todayStr();
 ["f-opendiff","f-c1","f-c2","f-c3","f-cashsales","f-cardtips","f-netsales","f-takeout","f-cardsales"].forEach(function(id){
   $(id).addEventListener("input", recalc);
