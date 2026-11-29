@@ -62,6 +62,7 @@ th:nth-child(2),td:nth-child(2){text-align:left}
     <div style="height:10px"></div>
     <div class="row" id="range-filter">
       <button data-range="today">今日</button>
+      <button data-range="yesterday">昨日</button>
       <button data-range="7" class="on">本週</button>
       <button data-range="prev7">上週</button>
       <button data-range="7d">近 7 天</button>
@@ -130,6 +131,13 @@ function torontoToday(){
     return isoOf(new Date());
   }
 }
+/* 多倫多昨日（過了多倫多午夜後，看最近一個完整營業日用） */
+function torontoYesterday(){
+  var p = torontoToday().split("-");
+  var d = new Date(+p[0], +p[1] - 1, +p[2]);
+  d.setDate(d.getDate() - 1);
+  return isoOf(d);
+}
 function jsonpGet(url){
   return new Promise(function(resolve, reject){
     var name = "hoja_cb_" + Date.now() + "_" + Math.floor(Math.random()*1000000);
@@ -171,6 +179,9 @@ function inRange(rec){
   var today = new Date();
   if (rangeMode === "today"){
     return rec.date === torontoToday();
+  }
+  if (rangeMode === "yesterday"){
+    return rec.date === torontoYesterday();
   }
   if (rangeMode === "7"){
     var start = new Date(today); start.setDate(today.getDate() - today.getDay());
