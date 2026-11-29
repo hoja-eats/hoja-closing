@@ -86,7 +86,7 @@ th:nth-child(2),td:nth-child(2){text-align:left}
   <div class="card">
     <h3 style="margin-top:0">每日明細</h3>
     <div style="overflow-x:auto"><table id="daily-table">
-      <thead><tr><th>店別</th><th>日期</th><th>開早現金</th><th>淨營業額</th><th>現金</th><th>刷卡</th><th>外帶</th><th>Cash Tips</th><th>Card Tips</th><th>Tips%</th><th>留底</th><th>袋中現金</th><th>結帳人</th></tr></thead>
+      <thead><tr><th>店別</th><th>日期</th><th>開早現金</th><th>淨營業額</th><th>人事成本</th><th>人事%</th><th>現金</th><th>刷卡</th><th>外帶</th><th>Cash Tips</th><th>Card Tips</th><th>Tips%</th><th>留底</th><th>袋中現金</th><th>結帳人</th></tr></thead>
       <tbody id="daily-body"></tbody>
     </table></div>
     <p class="muted" id="daily-empty" style="display:none">這個區間沒有資料。</p>
@@ -94,7 +94,7 @@ th:nth-child(2),td:nth-child(2){text-align:left}
   <div class="card">
     <h3 style="margin-top:0">週彙總 — 現金總結算 <span class="muted">（每週 Envelope 合計，整包存入）</span></h3>
     <div style="overflow-x:auto"><table>
-      <thead><tr><th>店別</th><th>週</th><th>天數</th><th>現金總結算</th><th>Card Tips</th></tr></thead>
+      <thead><tr><th>店別</th><th>週</th><th>天數</th><th>現金總結算</th><th>Card Tips</th><th>人事成本</th><th>人事%</th></tr></thead>
       <tbody id="weekly-body"></tbody>
     </table></div>
     <div style="height:10px"></div>
@@ -110,7 +110,7 @@ th:nth-child(2),td:nth-child(2){text-align:left}
 "use strict";
 var ENDPOINT = "https://script.google.com/macros/s/AKfycbxO6lz_u4VRalfLfmGfIVCT5vTpPTKRIP2QYVaAsqe28KD_0vlWm0C0jO7fS-jrrGOCxQ/exec";
 var pin = "";
-var allRecords = [], allOpenings = [];
+var allRecords = [], allOpenings = [], allLabor = [];
 var storeFilter = "", rangeMode = "7";
 var STORE_COLOR = { "一店":"var(--s1)", "二店":"var(--s2)", "三店":"var(--s3)" };
 var STORE_CLASS = { "一店":"s1", "二店":"s2", "三店":"s3" };
@@ -162,6 +162,7 @@ function loadData(){
     if (j && j.auth && j.records){
       allRecords = j.records;
       allOpenings = j.openings ? j.openings : [];
+      allLabor = j.labor ? j.labor : [];
       $("load-note").textContent = "資料來源：Google 試算表，共 " + allRecords.length + " 筆結帳紀錄。";
       render();
     } else {
@@ -216,6 +217,31 @@ function findOpening(store, date){
   }
   return null;
 }
+function findLabor(store, date){
+  for (var i = 0; i < allLabor.length; i++){
+    var l = allLabor[i];
+    if (l.store === store && l.date === date) return l;
+  }
+  return null;
+}
+function filteredLabor(){
+  return allLabor.filter(function(l){
+    return (!storeFilter || l.store === storeFilter) && inRange(l);
+  });
+}
+/* 人事成本率：只計同時有營業額與人事成本的店日（配對計算，口徑一致） */
+function laborPairSums(lrows){
+  var labor = 0, net = 0;
+  lrows.forEach(function(l){
+    var rec = null;
+    allRecords.forEach(function(r){ if (r.store === l.store && r.date === l.date) rec = r; });
+    if (rec){
+      labor = round2(labor + (parseFloat(l.laborCost)||0));
+      net = round2(net + (parseFloat(rec.netSales)||0));
+    }
+  });
+  return { labor: labor, net: net };
+}
 /* 今日營收卡：不受期間／店別篩選影響，永遠顯示多倫多今天的淨營業額 */
 function renderToday(){
   var tt = torontoToday();
@@ -237,6 +263,7 @@ function render(){
   var net = sum(rows,"netSales"), dine = sum(rows,"dineIn"), take = sum(rows,"takeout"),
       tips = sum(rows,"totalTips"), ctips = sum(rows,"cardTips"), env = sum(rows,"envelope");
   var avgTips = net > 0 ? (tips / net * 100) : 0;
+  var lp = laborPairSums(filteredLabor());
   var days = {};
   rows.forEach(function(r){ days[r.store + "|" + r.date] = true; });
   var kpiDefs = [
@@ -245,6 +272,8 @@ function render(){
     ["外帶 Takeout", money(take)],
     ["小費合計 Total Tips", money(tips)],
     ["平均 Tips%", avgTips.toFixed(2) + "%"],
+    ["人事成本合計 Labor", money(lp.labor)],
+    ["人事成本率 Labor %", lp.net > 0 ? (lp.labor / lp.net * 100).toFixed(1) + "%" : "—"],
     ["Card Tips 合計", money(ctips)],
     ["袋中現金合計 Envelope", money(env)],
     ["有資料天數", Object.keys(days).length + " 天"]
@@ -255,7 +284,8 @@ function render(){
   var stores = ["一店","二店","三店"];
   var cmp = stores.map(function(st){
     var sr = rows.filter(function(r){ return r.store === st; });
-    return { store: st, net: sum(sr,"netSales"), tips: sum(sr,"totalTips"), days: sr.length };
+    var lp2 = laborPairSums(allLabor.filter(function(l){ return l.store === st && inRange(l); }));
+    return { store: st, net: sum(sr,"netSales"), tips: sum(sr,"totalTips"), days: sr.length, labor: lp2.labor, laborNet: lp2.net };
   });
   var totalNet = cmp.reduce(function(a,c){ return a + c.net; }, 0) || 1;
   $("cmp-period").textContent = "(" + rows.length + " 筆)";
@@ -263,15 +293,19 @@ function render(){
     var pct = Math.round(c.net / totalNet * 100);
     return '<div style="margin-bottom:10px"><span class="store-tag ' + STORE_CLASS[c.store] + '">' + c.store + '</span> ' +
       money(c.net) + ' · ' + pct + '% · ' + c.days + ' 天 · Tips ' + money(c.tips) +
+      (c.labor > 0 ? ' · 人事 ' + money(c.labor) + (c.laborNet > 0 ? '（' + (c.labor / c.laborNet * 100).toFixed(1) + '%）' : '') : '') +
       '<div class="bar"><div style="width:' + pct + '%;background:' + STORE_COLOR[c.store] + '"></div></div></div>';
   }).join("");
   var body = rows.map(function(r){
     var o = findOpening(r.store, r.date);
     var floatCell = (r.floatTotal === null || r.floatTotal === undefined || r.floatTotal === 0) ? "—" : money(r.floatTotal);
     var floatBad = (r.floatTotal !== null && r.floatTotal !== undefined && r.floatTotal !== 0 && round2(r.floatTotal) !== 250);
+    var lb = findLabor(r.store, r.date);
+    var laborCell = lb ? money(lb.laborCost) + (lb.status === "暫定" ? ' <span class="muted">暫定</span>' : "") : "—";
+    var laborPctCell = (lb && (parseFloat(r.netSales)||0) > 0) ? ((parseFloat(lb.laborCost)||0) / (parseFloat(r.netSales)||0) * 100).toFixed(1) + "%" : "—";
     return '<tr><td><span class="store-tag ' + (STORE_CLASS[r.store]||"") + '">' + (r.store||"") + '</span></td>' +
       '<td>' + r.date + '</td><td>' + (o ? money(o.total) : "—") + '</td>' +
-      '<td>' + money(r.netSales) + '</td><td>' + money(r.cashSales) + '</td><td>' + money(r.cardSales) + '</td>' +
+      '<td>' + money(r.netSales) + '</td><td>' + laborCell + '</td><td>' + laborPctCell + '</td><td>' + money(r.cashSales) + '</td><td>' + money(r.cardSales) + '</td>' +
       '<td>' + money(r.takeout) + '</td><td>' + money(r.cashTips) + '</td><td>' + money(r.cardTips) + '</td>' +
       '<td>' + ((parseFloat(r.tipsPct)||0)*100).toFixed(2) + '%</td>' +
       '<td' + (floatBad ? ' class="flag"' : '') + '>' + floatCell + '</td>' +
@@ -282,16 +316,23 @@ function render(){
   var weeks = {};
   rows.forEach(function(r){
     var key = r.store + "|" + weekStartOf(r.date);
-    weeks[key] = weeks[key] || { store: r.store, week: weekStartOf(r.date), days: 0, env: 0, ctips: 0 };
+    weeks[key] = weeks[key] || { store: r.store, week: weekStartOf(r.date), days: 0, env: 0, ctips: 0, net: 0, labor: 0 };
     weeks[key].days += 1;
     weeks[key].env = round2(weeks[key].env + (parseFloat(r.envelope)||0));
     weeks[key].ctips = round2(weeks[key].ctips + (parseFloat(r.cardTips)||0));
+    weeks[key].net = round2(weeks[key].net + (parseFloat(r.netSales)||0));
+  });
+  filteredLabor().forEach(function(l){
+    var key = l.store + "|" + weekStartOf(l.date);
+    weeks[key] = weeks[key] || { store: l.store, week: weekStartOf(l.date), days: 0, env: 0, ctips: 0, net: 0, labor: 0 };
+    weeks[key].labor = round2(weeks[key].labor + (parseFloat(l.laborCost)||0));
   });
   var wlist = Object.keys(weeks).map(function(k){ return weeks[k]; })
     .sort(function(a,b){ return a.week < b.week ? -1 : (a.week > b.week ? 1 : (a.store < b.store ? -1 : 1)); });
   $("weekly-body").innerHTML = wlist.map(function(w){
     return '<tr><td><span class="store-tag ' + (STORE_CLASS[w.store]||"") + '">' + w.store + '</span></td>' +
-      '<td>' + w.week + ' 起</td><td>' + w.days + '</td><td><strong>' + money(w.env) + '</strong></td><td>' + money(w.ctips) + '</td></tr>';
+      '<td>' + w.week + ' 起</td><td>' + w.days + '</td><td><strong>' + money(w.env) + '</strong></td><td>' + money(w.ctips) + '</td>' +
+      '<td>' + (w.labor > 0 ? money(w.labor) : "—") + '</td><td>' + (w.labor > 0 && w.net > 0 ? (w.labor / w.net * 100).toFixed(1) + '%' : "—") + '</td></tr>';
   }).join("");
 }
 function exportCSV(){
@@ -317,7 +358,7 @@ function exportCSV(){
   URL.revokeObjectURL(a.href);
 }
 function lock(){
-  pin = ""; allRecords = []; allOpenings = [];
+  pin = ""; allRecords = []; allOpenings = []; allLabor = [];
   $("main-view").style.display = "none";
   $("error-box").style.display = "none";
   $("gate").style.display = "block";
