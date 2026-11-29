@@ -452,6 +452,8 @@ var I18N = {
   needDate:{zh:"請先選日期",en:"Please pick a date first"},
   needAmounts:{zh:"還沒有輸入任何金額喔",en:"No amounts entered yet"},
   needCounts:{zh:"還沒有輸入任何張數喔",en:"No counts entered yet"},
+  needServer:{zh:"請填結帳人姓名",en:"Please enter the closer's name"},
+  needCounter:{zh:"請填點算人姓名",en:"Please enter who counted"},
   submitting:{zh:"送出中…",en:"Submitting…"},
   syncFailToast:{zh:"已存在本機；雲端同步失敗，請檢查網路或設定",en:"Saved on this device; cloud sync failed — please check the network or settings"},
   pinWrong:{zh:"密碼不對，請再試一次。",en:"Wrong password — please try again."},
@@ -732,6 +734,7 @@ function submitForm(){
   if (!configured){ toast(t("needSetup"), 3200); showView("setup"); return; }
   var rec = collectRecord();
   if (!rec.date){ toast(t("needDate")); return; }
+  if (!rec.server){ toast(t("needServer")); return; }
   if (rec.tillTotal <= 0 && rec.netSales <= 0){ toast(t("needAmounts")); return; }
   upsertLocal(rec);
   var snote = $("sync-note");
@@ -805,6 +808,7 @@ function submitOpening(){
     submittedAt: new Date().toISOString()
   };
   if (!rec.date){ toast(t("needDate")); return; }
+  if (!rec.counter){ toast(t("needCounter")); return; }
   if (total <= 0){ toast(t("needCounts")); return; }
   upsertOpening(rec);
   allOpenings = loadOpenings();
