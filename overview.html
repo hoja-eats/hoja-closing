@@ -28,6 +28,8 @@ input[type=date]{font-size:16px;padding:8px 10px;border:1px solid #ccc;border-ra
 .kpi.hot .v{color:#9a3412;font-size:26px}
 .kpi.hot .l{color:#9a3412;font-weight:700}
 .labor-hero{background:linear-gradient(135deg,#1f2937,#374151);color:#fff;border-radius:14px;padding:16px 18px;margin-bottom:12px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.prime-hero{background:linear-gradient(135deg,#14532d,#166534)}
+.lh-note{font-size:12px;opacity:.75;margin-top:10px;line-height:1.5}
 .labor-hero .lh-title{font-size:13px;letter-spacing:.06em;opacity:.85;font-weight:700}
 .labor-hero .lh-pct{font-size:42px;font-weight:800;line-height:1.15}
 .labor-hero .lh-sub{font-size:13px;opacity:.92}
@@ -103,6 +105,13 @@ th:nth-child(2),td:nth-child(2){text-align:left}
     <div class="lh-sub" id="lh-sub">尚無人事成本資料</div>
     <div class="lh-stores" id="lh-stores"></div>
   </div>
+  <div class="labor-hero prime-hero" id="prime-hero">
+    <div class="lh-title">🎯 PRIME COST · 近 4 週滾動（人事 ＋ 食材）</div>
+    <div class="lh-pct" id="ph-pct">—</div>
+    <div class="lh-sub" id="ph-sub">尚無資料</div>
+    <div class="lh-stores" id="ph-stores"></div>
+    <div class="lh-note">食材＝本地食材採購（不含台灣船運進貨）。二店是中央廚房、採購含供應一店與三店的部分，各店食材%僅供參考，以集團合計為準。餐飲業 Prime Cost 一般控制在 55–60%。</div>
+  </div>
   <div class="kpis" id="kpis"></div>
   <div class="card">
     <h3 style="margin-top:0">三店比較 <span class="muted" id="cmp-period"></span></h3>
@@ -119,7 +128,7 @@ th:nth-child(2),td:nth-child(2){text-align:left}
   <div class="card">
     <h3 style="margin-top:0">週彙總 — 現金總結算 <span class="muted">（每週 Envelope 合計，整包存入）</span></h3>
     <div style="overflow-x:auto"><table>
-      <thead><tr><th>店別</th><th>週</th><th>天數</th><th>現金總結算</th><th>Card Tips</th><th>人事成本</th><th>人事%</th></tr></thead>
+      <thead><tr><th>店別</th><th>週</th><th>天數</th><th>現金總結算</th><th>Card Tips</th><th>食材採購</th><th>人事成本</th><th>人事%</th></tr></thead>
       <tbody id="weekly-body"></tbody>
     </table></div>
     <div style="height:10px"></div>
@@ -135,7 +144,7 @@ th:nth-child(2),td:nth-child(2){text-align:left}
 "use strict";
 var ENDPOINT = "https://script.google.com/macros/s/AKfycbxO6lz_u4VRalfLfmGfIVCT5vTpPTKRIP2QYVaAsqe28KD_0vlWm0C0jO7fS-jrrGOCxQ/exec";
 var pin = "";
-var allRecords = [], allOpenings = [], allLabor = [];
+var allRecords = [], allOpenings = [], allLabor = [], allFood = [];
 var storeFilter = "", rangeMode = "7";
 var STORE_COLOR = { "一店":"var(--s1)", "二店":"var(--s2)", "三店":"var(--s3)" };
 var STORE_CLASS = { "一店":"s1", "二店":"s2", "三店":"s3" };
@@ -188,6 +197,7 @@ function loadData(){
       allRecords = j.records;
       allOpenings = j.openings ? j.openings : [];
       allLabor = j.labor ? j.labor : [];
+      allFood = j.food ? j.food : [];
       $("load-note").textContent = "資料來源：Google 試算表，共 " + allRecords.length + " 筆結帳紀錄。";
       render();
     } else {
@@ -273,6 +283,53 @@ function laborPairSums(lrows){
   });
   return { labor: labor, net: net };
 }
+/* Prime Cost 近 4 週滾動：以最新結帳日所屬週為最後一週，往前共 4 週（週日–週六）。
+   人事＝該窗內人事成本合計、食材＝該窗內各週食材採購合計、營業額＝該窗內淨營業額合計。 */
+function primeWindow(){
+  var maxD = "";
+  allRecords.forEach(function(r){ if (r.date > maxD) maxD = r.date; });
+  if (!maxD) return null;
+  var endSun = weekStartOf(maxD);
+  var d = new Date(endSun + "T12:00:00"); d.setDate(d.getDate() - 21);
+  var start = isoOf(d);
+  var e = new Date(endSun + "T12:00:00"); e.setDate(e.getDate() + 6);
+  return { start: start, end: isoOf(e), endSun: endSun };
+}
+function primeSums(store, win){
+  var net = 0, labor = 0, food = 0;
+  allRecords.forEach(function(r){
+    if (store && r.store !== store) return;
+    if (r.date >= win.start && r.date <= win.end) net = round2(net + (parseFloat(r.netSales)||0));
+  });
+  allLabor.forEach(function(l){
+    if (store && l.store !== store) return;
+    if (l.date >= win.start && l.date <= win.end) labor = round2(labor + (parseFloat(l.laborCost)||0));
+  });
+  allFood.forEach(function(f){
+    if (store && f.store !== store) return;
+    if (f.weekStart >= win.start && f.weekStart <= win.endSun) food = round2(food + (parseFloat(f.purchases)||0));
+  });
+  return { net: net, labor: labor, food: food };
+}
+function renderPrime(){
+  var win = primeWindow();
+  if (!win){ $("ph-pct").textContent = "—"; $("ph-sub").textContent = "尚無資料"; $("ph-stores").innerHTML = ""; return; }
+  var g = primeSums("", win);
+  var prime = g.net > 0 ? (g.labor + g.food) / g.net * 100 : null;
+  var pctEl = $("ph-pct");
+  pctEl.textContent = prime === null ? "—" : prime.toFixed(1) + "%";
+  pctEl.style.color = prime === null ? "" : (prime > 65 ? "#fca5a5" : (prime > 60 ? "#fcd34d" : ""));
+  $("ph-sub").textContent = g.net > 0 ?
+    ("人事 " + money(g.labor) + "（" + (g.labor / g.net * 100).toFixed(1) + "%）＋ 食材 " + money(g.food) + "（" + (g.food / g.net * 100).toFixed(1) + "%）÷ 營業額 " + money(g.net) + "｜" + win.start + " ～ " + win.end) :
+    "尚無資料";
+  var stores = ["一店", "二店", "三店"];
+  $("ph-stores").innerHTML = stores.filter(function(s){ return !storeFilter || s === storeFilter; }).map(function(s){
+    var p = primeSums(s, win);
+    if (!(p.net > 0)) return '<span class="lh-chip">' + s + ' 無資料</span>';
+    var pv = (p.labor + p.food) / p.net * 100;
+    return '<span class="lh-chip">' + s + ' <b>' + pv.toFixed(1) + '%</b>（人事 ' + (p.labor / p.net * 100).toFixed(1) + ' ＋ 食材 ' + (p.food / p.net * 100).toFixed(1) + '）</span>';
+  }).join("");
+}
 /* 今日營收卡：不受期間／店別篩選影響，永遠顯示多倫多今天的淨營業額 */
 function renderToday(){
   var tt = torontoToday();
@@ -290,6 +347,7 @@ function renderToday(){
 }
 function render(){
   renderToday();
+  renderPrime();
   var rows = filteredRows();
   var net = sum(rows,"netSales"), dine = sum(rows,"dineIn"), take = sum(rows,"takeout"),
       tips = sum(rows,"totalTips"), ctips = sum(rows,"cardTips"), env = sum(rows,"envelope");
@@ -366,14 +424,22 @@ function render(){
   });
   filteredLabor().forEach(function(l){
     var key = l.store + "|" + weekStartOf(l.date);
-    weeks[key] = weeks[key] || { store: l.store, week: weekStartOf(l.date), days: 0, env: 0, ctips: 0, net: 0, labor: 0 };
+    weeks[key] = weeks[key] || { store: l.store, week: weekStartOf(l.date), days: 0, env: 0, ctips: 0, net: 0, labor: 0, food: 0 };
     weeks[key].labor = round2(weeks[key].labor + (parseFloat(l.laborCost)||0));
+  });
+  allFood.forEach(function(f){
+    if (storeFilter && f.store !== storeFilter) return;
+    if (!inRange({ date: f.weekStart })) return;
+    var key = f.store + "|" + f.weekStart;
+    weeks[key] = weeks[key] || { store: f.store, week: f.weekStart, days: 0, env: 0, ctips: 0, net: 0, labor: 0, food: 0 };
+    weeks[key].food = round2((weeks[key].food||0) + (parseFloat(f.purchases)||0));
   });
   var wlist = Object.keys(weeks).map(function(k){ return weeks[k]; })
     .sort(function(a,b){ return a.week < b.week ? -1 : (a.week > b.week ? 1 : (a.store < b.store ? -1 : 1)); });
   $("weekly-body").innerHTML = wlist.map(function(w){
     return '<tr><td><span class="store-tag ' + (STORE_CLASS[w.store]||"") + '">' + w.store + '</span></td>' +
       '<td>' + w.week + ' 起</td><td>' + w.days + '</td><td><strong>' + money(w.env) + '</strong></td><td>' + money(w.ctips) + '</td>' +
+      '<td>' + (w.food > 0 ? money(w.food) : "—") + '</td>' +
       '<td>' + (w.labor > 0 ? "<b>" + money(w.labor) + "</b>" : "—") + '</td><td>' + (w.labor > 0 && w.net > 0 ? '<span style="font-weight:700;color:' + ((w.labor / w.net * 100) >= 30 ? "#b91c1c" : ((w.labor / w.net * 100) >= 25 ? "#b45309" : "inherit")) + '">' + (w.labor / w.net * 100).toFixed(1) + '%</span>' : "—") + '</td></tr>';
   }).join("");
 }
@@ -400,7 +466,7 @@ function exportCSV(){
   URL.revokeObjectURL(a.href);
 }
 function lock(){
-  pin = ""; allRecords = []; allOpenings = []; allLabor = [];
+  pin = ""; allRecords = []; allOpenings = []; allLabor = []; allFood = [];
   $("main-view").style.display = "none";
   $("error-box").style.display = "none";
   $("gate").style.display = "block";
