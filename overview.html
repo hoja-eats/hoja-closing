@@ -21,6 +21,8 @@ button{border:1px solid #ccc;background:#fff;border-radius:8px;padding:8px 14px;
 button.on{background:#222;color:#fff;border-color:#222}
 button.primary{background:#222;color:#fff;border-color:#222}
 input[type=password],input[type=text]{font-size:16px;padding:10px;border:1px solid #ccc;border-radius:8px;width:200px}
+input[type=date]{font-size:16px;padding:8px 10px;border:1px solid #ccc;border-radius:8px;background:#fff;-webkit-appearance:none;appearance:none;min-width:0;min-height:44px}
+#custom-range{margin-top:10px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .kpi.hot{border:2px solid #d97706;background:#fff7ed}
 .kpi.hot .v{color:#9a3412;font-size:26px}
@@ -82,6 +84,11 @@ th:nth-child(2),td:nth-child(2){text-align:left}
       <button data-range="7d">近 7 天</button>
       <button data-range="30d">近 30 天</button>
       <button data-range="0">全部</button>
+      <button data-range="custom">自訂</button>
+    </div>
+    <div class="row" id="custom-range" style="display:none">
+      <label class="muted">從 <input type="date" id="custom-from"></label>
+      <label class="muted">到 <input type="date" id="custom-to"></label>
     </div>
     <p class="muted" id="load-note"></p>
   </div>
@@ -220,6 +227,12 @@ function inRange(rec){
   if (rangeMode === "30d"){
     var c30 = new Date(today); c30.setDate(today.getDate() - 29);
     return rec.date >= isoOf(c30);
+  }
+  if (rangeMode === "custom"){
+    var cf = $("custom-from").value, ct = $("custom-to").value;
+    if (cf && rec.date < cf) return false;
+    if (ct && rec.date > ct) return false;
+    return true;
   }
   return true;
 }
@@ -418,9 +431,17 @@ document.querySelectorAll("#range-filter button").forEach(function(b){
   b.addEventListener("click", function(){
     rangeMode = b.getAttribute("data-range");
     document.querySelectorAll("#range-filter button").forEach(function(x){ x.classList.toggle("on", x === b); });
+    $("custom-range").style.display = rangeMode === "custom" ? "flex" : "none";
+    if (rangeMode === "custom" && !$("custom-from").value && !$("custom-to").value){
+      var tt = torontoToday();
+      $("custom-from").value = tt.slice(0, 8) + "01";
+      $("custom-to").value = tt;
+    }
     render();
   });
 });
+$("custom-from").addEventListener("change", function(){ if (rangeMode === "custom") render(); });
+$("custom-to").addEventListener("change", function(){ if (rangeMode === "custom") render(); });
 </script>
 </body>
 </html>
