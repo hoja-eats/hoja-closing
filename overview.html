@@ -286,12 +286,15 @@ function laborPairSums(lrows){
 /* Prime Cost 近 4 週滾動：以最新結帳日所屬週為最後一週，往前共 4 週（週日–週六）。
    人事＝該窗內人事成本合計、食材＝該窗內各週食材採購合計、營業額＝該窗內淨營業額合計。 */
 function primeWindow(){
-  var maxD = "";
-  allRecords.forEach(function(r){ if (r.date > maxD) maxD = r.date; });
+  var maxD = "", minD = "";
+  allRecords.forEach(function(r){ if (r.date > maxD) maxD = r.date; if (!minD || r.date < minD) minD = r.date; });
   if (!maxD) return null;
   var endSun = weekStartOf(maxD);
   var d = new Date(endSun + "T12:00:00"); d.setDate(d.getDate() - 21);
   var start = isoOf(d);
+  /* 結帳資料起步期：窗口不早於第一筆紀錄所屬週，避免採購涵蓋週數多於營業額週數、比率失真 */
+  var firstSun = weekStartOf(minD);
+  if (firstSun > start) start = firstSun;
   var e = new Date(endSun + "T12:00:00"); e.setDate(e.getDate() + 6);
   return { start: start, end: isoOf(e), endSun: endSun };
 }
