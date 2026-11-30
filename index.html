@@ -287,6 +287,11 @@
         <button id="rng-7" class="on" onclick="setRange(7)" data-i18n="rng7">近 7 天</button>
         <button id="rng-28" onclick="setRange(28)" data-i18n="rng28">近 4 週</button>
         <button id="rng-0" onclick="setRange(0)" data-i18n="rngAll">全部</button>
+        <button id="rng-c" onclick="setRange('c')" data-i18n="rngCustom">自訂</button>
+      </div>
+      <div class="row" id="adm-custom" style="display:none; margin:10px 0 2px">
+        <label class="hint"><span data-i18n="fromLbl">從</span> <input type="date" id="adm-from" onchange="admCustomChange()"></label>
+        <label class="hint"><span data-i18n="toLbl">到</span> <input type="date" id="adm-to" onchange="admCustomChange()"></label>
       </div>
       <div class="labor-hero" id="admin-labor-band" style="display:none"></div>
       <div class="kpis" id="kpis"></div>
@@ -456,6 +461,9 @@ var I18N = {
   rngAll:{zh:"全部",en:"All"},
   rngToday:{zh:"今日",en:"Today"},
   rngYesterday:{zh:"昨日",en:"Yesterday"},
+  rngCustom:{zh:"自訂",en:"Custom"},
+  fromLbl:{zh:"從",en:"From"},
+  toLbl:{zh:"到",en:"To"},
   chartTitle:{zh:"📈 每日淨營業額",en:"📈 Daily Net Sales"},
   daysTitle:{zh:"📋 每日明細",en:"📋 Daily Details"},
   weeksTitle:{zh:"🗓 週結算（週日–週六）",en:"🗓 Weekly Settlement (Sun–Sat)"},
@@ -1060,9 +1068,16 @@ function tryPin(){
 }
 function setRange(d){
   rangeDays = d;
-  [7,28,0,"t","y"].forEach(function(x){ $("rng-"+x).classList.toggle("on", x===d); });
+  [7,28,0,"t","y","c"].forEach(function(x){ $("rng-"+x).classList.toggle("on", x===d); });
+  $("adm-custom").style.display = d === "c" ? "flex" : "none";
+  if (d === "c" && !$("adm-from").value && !$("adm-to").value){
+    var td = isoOf(new Date());
+    $("adm-from").value = td.slice(0, 8) + "01";
+    $("adm-to").value = td;
+  }
   renderAdmin();
 }
+function admCustomChange(){ if (rangeDays === "c") renderAdmin(); }
 function loadAdmin(){
   $("admin-note").textContent = t("adminLoading");
   if (cfg.endpoint){
@@ -1089,6 +1104,12 @@ function loadAdmin(){
 function inRange(rec){
   if (rangeDays === "t") return rec.date === isoOf(new Date());
   if (rangeDays === "y"){ var yd = new Date(); yd.setDate(yd.getDate() - 1); return rec.date === isoOf(yd); }
+  if (rangeDays === "c"){
+    var cf = $("adm-from").value, ct = $("adm-to").value;
+    if (cf && rec.date < cf) return false;
+    if (ct && rec.date > ct) return false;
+    return true;
+  }
   if (rangeDays === 0) return true;
   var cut = new Date(); cut.setDate(cut.getDate() - (rangeDays - 1));
   return rec.date >= isoOf(cut);
