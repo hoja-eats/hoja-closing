@@ -104,7 +104,7 @@ th:nth-child(2),td:nth-child(2){text-align:left}
   <div class="card">
     <h3 style="margin-top:0">每日明細</h3>
     <div style="overflow-x:auto"><table id="daily-table">
-      <thead><tr><th>店別</th><th>日期</th><th>開早現金</th><th>淨營業額</th><th>人事成本</th><th>人事%</th><th>現金</th><th>刷卡</th><th>外帶</th><th>Cash Tips</th><th>Card Tips</th><th>Tips%</th><th>留底</th><th>Env點算</th><th>袋中現金</th><th>結帳人</th></tr></thead>
+      <thead><tr><th>店別</th><th>日期</th><th>開早現金</th><th>淨營業額</th><th>人事成本</th><th>人事%</th><th>現金</th><th>刷卡</th><th>外帶</th><th>Cash Tips</th><th>Card Tips</th><th>Tips%</th><th>留底</th><th>Env點算</th><th>袋中現金</th><th>結帳人</th><th>備註</th></tr></thead>
       <tbody id="daily-body"></tbody>
     </table></div>
     <p class="muted" id="daily-empty" style="display:none">這個區間沒有資料。</p>
@@ -337,7 +337,8 @@ function render(){
       '<td>' + ((parseFloat(r.tipsPct)||0)*100).toFixed(2) + '%</td>' +
       '<td' + (floatBad ? ' class="flag"' : '') + '>' + floatCell + '</td>' +
       '<td' + (envBad ? ' class="flag"' : '') + '>' + envCell + '</td>' +
-      '<td>' + money(r.envelope) + '</td><td>' + (r.server || "") + '</td></tr>';
+      '<td>' + money(r.envelope) + '</td><td>' + (r.server || "") + '</td>' +
+      '<td style="white-space:normal;min-width:150px;font-size:13px">' + (r.notes ? String(r.notes).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;") : "—") + '</td></tr>';
   }).join("");
   $("daily-body").innerHTML = body;
   $("daily-empty").style.display = rows.length ? "none" : "block";

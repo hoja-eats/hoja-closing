@@ -42,10 +42,12 @@
   .hint{font-size:12.5px; color:var(--muted); margin:2px 0 8px;}
   .bignum{font-size:36px; font-weight:800; color:var(--red); line-height:1.2; margin:2px 0 6px;}
   label.lbl{display:block; font-size:13.5px; color:var(--muted); margin:10px 0 4px;}
-  input[type="number"], input[type="text"], input[type="date"], input[type="password"], select{
+  input[type="number"], input[type="text"], input[type="date"], input[type="password"], select, textarea{
     width:100%; padding:11px 12px; border:1.5px solid var(--line); border-radius:10px; font-size:16.5px;
     background:#fff; color:var(--ink); outline:none;}
-  input:focus, select:focus{border-color:var(--red);}
+  input:focus, select:focus, textarea:focus{border-color:var(--red);}
+  textarea{font-family:inherit; resize:vertical;}
+  td.notes-cell{white-space:normal; min-width:150px; font-size:13.5px;}
   input[readonly]{background:#f4efeb;}
   .denom{display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:1px dashed var(--line);}
   .denom:last-child{border-bottom:none;}
@@ -256,6 +258,12 @@
       <div class="rowline"><span class="k"><span data-i18n="cashTipsLbl">Cash Tips</span> <small>現金小費</small></span><span class="v" id="s-cashtips">$0.00</span></div>
       <div class="rowline total"><span class="k"><span data-i18n="totalTipsLbl">Total Tips</span> <small>小費合計</small></span><span class="v" id="s-totalips">$0.00</span></div>
       <div class="hint" id="s-week" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card">
+      <h2><span data-i18n="notesTitle">📝 備註</span> <span class="en">Notes</span></h2>
+      <div class="hint" data-i18n="notesHint">如有任何異常或需要說明的事（例：少錢、退款、設備問題），請寫在這裡；沒有就留空。</div>
+      <textarea id="f-notes" rows="3" data-i18n-ph="phNotes" placeholder="例：今晚少 $20，已重數兩次"></textarea>
     </div>
 
     <button class="btn" id="btn-submit" onclick="submitForm()" data-i18n="btnSubmit">送出今日結帳 ✓</button>
@@ -554,6 +562,10 @@ var I18N = {
   thTakeout:{zh:"外帶",en:"Takeout"},
   thDiff:{zh:"差額",en:"Diff"},
   thEnv:{zh:"袋中現金",en:"Envelope"},
+  notesTitle:{zh:"📝 備註",en:"📝 Notes"},
+  notesHint:{zh:"如有任何異常或需要說明的事（例：少錢、退款、設備問題），請寫在這裡；沒有就留空。",en:"If anything unusual happened (short cash, a refund, equipment trouble), write it here. Leave blank if none."},
+  phNotes:{zh:"例：今晚少 $20，已重數兩次",en:"e.g. $20 short tonight, recounted twice"},
+  thNotes:{zh:"備註",en:"Notes"},
   thServer:{zh:"結帳人",en:"Server"},
   thWeek:{zh:"週（日起）",en:"Week (from Sun)"},
   thDays:{zh:"天數",en:"Days"},
@@ -729,6 +741,7 @@ function collectRecord(){
     date: $("f-date").value,
     weekday: weekdayOf($("f-date").value),
     server: $("f-server").value.trim(),
+    notes: $("f-notes").value.trim(),
     counts: c.counts,
     tillTotal: c.till,
     openDiff: num("f-opendiff"),
@@ -922,6 +935,7 @@ function findRecord(date){
 function setVal(id, v){ $(id).value = (v === null || v === undefined) ? "" : v; }
 function fillEntryForm(rec){
   setVal("f-server", rec.server || "");
+  setVal("f-notes", rec.notes || "");
   DENOMS.forEach(function(d, i){ setVal("dn-"+i, rec.counts ? (rec.counts[d] || "") : ""); });
   DENOMS.forEach(function(d, i){ setVal("fd-"+i, rec.floatCounts ? (rec.floatCounts[d] || "") : ""); });
   DENOMS.forEach(function(d, i){ setVal("ed-"+i, rec.envCounts ? (rec.envCounts[d] || "") : ""); });
@@ -944,7 +958,7 @@ function clearEntryForm(){
   DENOMS.forEach(function(d, i){ setVal("fd-"+i, ""); });
   DENOMS.forEach(function(d, i){ setVal("ed-"+i, ""); });
   ["f-opendiff","f-c1","f-c2","f-c3","f-cashsales","f-cardtips","f-netsales","f-takeout","f-cardsales"].forEach(function(id){ setVal(id, ""); });
-  ["f-c1n","f-c2n","f-c3n"].forEach(function(id){ setVal(id, ""); });
+  ["f-c1n","f-c2n","f-c3n","f-notes"].forEach(function(id){ setVal(id, ""); });
 }
 function loadEntryForDate(){
   var date = $("f-date").value;
@@ -1119,7 +1133,7 @@ function renderAdmin(){
   // daily table
   var openMap = {};
   allOpenings.forEach(function(o){ openMap[(o.store||"") + "|" + o.date] = o; });
-  var th = "<tr><th>"+t("thStore")+"</th><th>"+t("thDate")+"</th><th>"+t("thOpenCash")+"</th><th>"+t("thNet")+"</th><th>"+t("thLabor")+"</th><th>"+t("thLaborPct")+"</th><th>"+t("thCash")+"</th><th>"+t("thCard")+"</th><th>"+t("thTakeout")+"</th><th>Cash Tips</th><th>Card Tips</th><th>Tips%</th><th>"+t("thDiff")+"</th><th>"+t("floatTotalLbl")+"</th><th>"+t("envCountLbl")+"</th><th>"+t("thEnv")+"</th><th>"+t("thServer")+"</th></tr>";
+  var th = "<tr><th>"+t("thStore")+"</th><th>"+t("thDate")+"</th><th>"+t("thOpenCash")+"</th><th>"+t("thNet")+"</th><th>"+t("thLabor")+"</th><th>"+t("thLaborPct")+"</th><th>"+t("thCash")+"</th><th>"+t("thCard")+"</th><th>"+t("thTakeout")+"</th><th>Cash Tips</th><th>Card Tips</th><th>Tips%</th><th>"+t("thDiff")+"</th><th>"+t("floatTotalLbl")+"</th><th>"+t("envCountLbl")+"</th><th>"+t("thEnv")+"</th><th>"+t("thServer")+"</th><th>"+t("thNotes")+"</th></tr>";
   var tb = rows.slice().reverse().map(function(r){
     var o = openMap[(r.store||"") + "|" + r.date];
     var oc = "—";
@@ -1135,7 +1149,7 @@ function renderAdmin(){
     var ftN = parseFloat(r.floatTotal);
     var ft = (r.floatTotal === undefined || r.floatTotal === null || r.floatTotal === "" || !ftN) ? "—" :
       (Math.abs(ftN - FLOAT_AMT) > 0.001 ? '<span style="color:var(--bad);font-weight:700">'+money(ftN)+"</span>" : money(ftN));
-    return "<tr><td>"+storeName(r.store||"")+"</td><td>"+r.date.slice(5)+" "+(r.weekday||"")+"</td><td>"+oc+"</td><td>"+money(r.netSales)+"</td><td>"+lCell+"</td><td>"+lpCell+"</td><td>"+money(r.cashSales)+"</td><td>"+money(r.cardSales)+"</td><td>"+money(r.takeout)+"</td><td>"+money(r.cashTips)+"</td><td>"+money(r.cardTips)+"</td><td>"+((parseFloat(r.tipsPct)||0)*100).toFixed(1)+"%</td><td>"+((parseFloat(r.openDiff)||0)!==0 ? money(r.openDiff) : "—")+"</td><td>"+ft+"</td><td>"+ec+"</td><td>"+money(r.envelope)+"</td><td>"+(r.server||"")+"</td></tr>";
+    return "<tr><td>"+storeName(r.store||"")+"</td><td>"+r.date.slice(5)+" "+(r.weekday||"")+"</td><td>"+oc+"</td><td>"+money(r.netSales)+"</td><td>"+lCell+"</td><td>"+lpCell+"</td><td>"+money(r.cashSales)+"</td><td>"+money(r.cardSales)+"</td><td>"+money(r.takeout)+"</td><td>"+money(r.cashTips)+"</td><td>"+money(r.cardTips)+"</td><td>"+((parseFloat(r.tipsPct)||0)*100).toFixed(1)+"%</td><td>"+((parseFloat(r.openDiff)||0)!==0 ? money(r.openDiff) : "—")+"</td><td>"+ft+"</td><td>"+ec+"</td><td>"+money(r.envelope)+"</td><td>"+(r.server||"")+"</td><td class=\"notes-cell\">"+(r.notes ? String(r.notes).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;") : "—")+"</td></tr>";
   }).join("");
   $("tbl-days").innerHTML = th + tb;
   // weekly table (Sun-Sat)
