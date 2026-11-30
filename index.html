@@ -208,6 +208,15 @@
     </div>
 
     <div class="card">
+      <h2><span data-i18n="envCountTitle">✉️ Envelope Cash 點算</span> <span class="en">Envelope Count</span></h2>
+      <div class="hint" data-i18n="envCountHint">把要放進信封的現金逐面額數一次，金額一定要對等：合計須等於上方 Envelope Cash；對不上先重數一次，還是對不上就照實輸入、不要湊數，差額會註記在紀錄上。</div>
+      <div id="edenoms"></div>
+      <div class="rowline total"><span class="k"><span data-i18n="envCountTotalLbl">點算合計</span> <small>Counted Total</small></span><span class="v" id="o-envcount">$0.00</span></div>
+      <div class="rowline"><span class="k"><span data-i18n="envelopeLbl">Envelope Cash</span> <small>Target</small></span><span class="v" id="o-envtarget">$0.00</span></div>
+      <div class="flag" id="env-flag"></div>
+    </div>
+
+    <div class="card">
       <h2><span data-i18n="floatTitle">🧮 留底 $250 點算</span> <span class="en">Float Count</span></h2>
       <div class="hint" data-i18n="floatHint">把要留在錢箱裡的零錢逐面額輸入，合計應為 $250；不等也沒關係，照實輸入、不要湊數。</div>
       <div id="fdenoms"></div>
@@ -247,15 +256,6 @@
       <div class="rowline"><span class="k"><span data-i18n="cashTipsLbl">Cash Tips</span> <small>現金小費</small></span><span class="v" id="s-cashtips">$0.00</span></div>
       <div class="rowline total"><span class="k"><span data-i18n="totalTipsLbl">Total Tips</span> <small>小費合計</small></span><span class="v" id="s-totalips">$0.00</span></div>
       <div class="hint" id="s-week" style="margin-top:8px"></div>
-    </div>
-
-    <div class="card">
-      <h2><span data-i18n="envCountTitle">✉️ Envelope Cash 點算（最後步驟）</span> <span class="en">Envelope Count</span></h2>
-      <div class="hint" data-i18n="envCountHint">送出前最後一步：把要放進信封的現金逐面額再數一次，合計應等於 Envelope Cash；不等也沒關係，照實輸入、不要湊數，差額會註記在紀錄上。</div>
-      <div id="edenoms"></div>
-      <div class="rowline total"><span class="k"><span data-i18n="envCountTotalLbl">點算合計</span> <small>Counted Total</small></span><span class="v" id="o-envcount">$0.00</span></div>
-      <div class="rowline"><span class="k"><span data-i18n="envelopeLbl">Envelope Cash</span> <small>Target</small></span><span class="v" id="o-envtarget">$0.00</span></div>
-      <div class="flag" id="env-flag"></div>
     </div>
 
     <button class="btn" id="btn-submit" onclick="submitForm()" data-i18n="btnSubmit">送出今日結帳 ✓</button>
@@ -503,8 +503,8 @@ var I18N = {
   floatOk:{zh:"✓ 留底剛好 $250",en:"✓ Float is exactly $250"},
   floatShort:{zh:"留底還差 {amt}",en:"Float is {amt} short"},
   floatOver:{zh:"留底多出 {amt}",en:"Float is {amt} over"},
-  envCountTitle:{zh:"✉️ Envelope Cash 點算（最後步驟）",en:"✉️ Envelope Count (Final Step)"},
-  envCountHint:{zh:"送出前最後一步：把要放進信封的現金逐面額再數一次，合計應等於 Envelope Cash；不等也沒關係，照實輸入、不要湊數，差額會註記在紀錄上。",en:"Final step before submitting: count the cash going into the envelope by denomination. The total should equal the Envelope Cash; if it doesn't, enter the real count — do not fudge it. The difference is noted on the record."},
+  envCountTitle:{zh:"✉️ Envelope Cash 點算",en:"✉️ Envelope Count"},
+  envCountHint:{zh:"把要放進信封的現金逐面額數一次，金額一定要對等：合計須等於上方 Envelope Cash；對不上先重數一次，還是對不上就照實輸入、不要湊數，差額會註記在紀錄上。",en:"Count the cash going into the envelope by denomination. The amounts must match exactly: the total must equal the Envelope Cash above. If it doesn't, recount once; if it still doesn't match, enter the real count — do not fudge it. The difference is noted on the record."},
   envCountTotalLbl:{zh:"點算合計",en:"Counted Total"},
   envCountLbl:{zh:"Envelope 點算",en:"Envelope Count"},
   envOk:{zh:"✓ Envelope 點算相符",en:"✓ Envelope count matches"},
