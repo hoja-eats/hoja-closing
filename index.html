@@ -220,7 +220,7 @@
 
     <div class="card">
       <h2><span data-i18n="floatTitle">🧮 留底 $250 點算</span> <span class="en">Float Count</span></h2>
-      <div class="hint" data-i18n="floatHint">把要留在錢箱裡的零錢逐面額輸入，合計應為 $250；不等也沒關係，照實輸入、不要湊數。</div>
+      <div class="hint" data-i18n="floatHint">把要留在錢箱裡的零錢逐面額輸入，金額一定要對等：合計須為 $250；對不上先重數一次，差額會註記在紀錄上。</div>
       <div id="fdenoms"></div>
       <div class="rowline total"><span class="k"><span data-i18n="floatTotalLbl">留底合計</span> <small>Float Total</small></span><span class="v" id="o-float">$0.00</span></div>
       <div class="rowline"><span class="k"><span data-i18n="floatTargetLbl">目標留底</span> <small>Target</small></span><span class="v">$250.00</span></div>
@@ -505,7 +505,7 @@ var I18N = {
   flagDiff:{zh:"ℹ️ 今天有開早金額差額 {amt}，送出前請再確認一次點算。",en:"ℹ️ There is an opening difference of {amt} today — please double-check the count before submitting."},
   weekLine:{zh:"本週累積現金總結算（含今日）：{amt}",en:"This week's cash settlement so far (incl. today): {amt}"},
   floatTitle:{zh:"🧮 留底 $250 點算",en:"🧮 Float Count $250"},
-  floatHint:{zh:"把要留在錢箱裡的零錢逐面額輸入，合計應為 $250；不等也沒關係，照實輸入、不要湊數。",en:"Count the cash staying in the till by denomination — it should total $250. If it doesn't, enter the real count; don't force it."},
+  floatHint:{zh:"把要留在錢箱裡的零錢逐面額輸入，金額一定要對等：合計須為 $250；對不上先重數一次，差額會註記在紀錄上。",en:"Count the cash staying in the till by denomination. The amounts must match exactly: the total must be $250. If it doesn't, recount once. Any difference is noted on the record."},
   floatTotalLbl:{zh:"留底合計",en:"Float Total"},
   floatTargetLbl:{zh:"目標留底",en:"Target"},
   floatOk:{zh:"✓ 留底剛好 $250",en:"✓ Float is exactly $250"},
