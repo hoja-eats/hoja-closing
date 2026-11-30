@@ -1143,13 +1143,17 @@ function renderAdmin(){
   // Prime Cost band: trailing 4 weeks from this store's latest closing date (not range-bound)
   var pband = $("admin-prime-band");
   var ownRecs = allRecords.filter(ownStore);
-  var pMax = ""; ownRecs.forEach(function(r){ if (r.date > pMax) pMax = r.date; });
+  var pMax = "", pMin = ""; ownRecs.forEach(function(r){ if (r.date > pMax) pMax = r.date; if (!pMin || r.date < pMin) pMin = r.date; });
   if (pMax){
     var pd0 = new Date(pMax + "T12:00:00");
     var pSunD = new Date(pd0); pSunD.setDate(pd0.getDate() - pd0.getDay());
     var pEndSun = isoOf(pSunD);
     var ps = new Date(pSunD); ps.setDate(pSunD.getDate() - 21);
     var pStart = isoOf(ps);
+    /* 起步期：窗口不早於本店第一筆紀錄所屬週，避免採購週數多於營業額週數 */
+    var pfD = new Date(pMin + "T12:00:00"); pfD.setDate(pfD.getDate() - pfD.getDay());
+    var pFirstSun = isoOf(pfD);
+    if (pFirstSun > pStart) pStart = pFirstSun;
     var pe = new Date(pSunD); pe.setDate(pSunD.getDate() + 6);
     var pEnd = isoOf(pe);
     var pNet = 0, pLabor = 0, pFood = 0;
