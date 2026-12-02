@@ -120,7 +120,7 @@ th:nth-child(2),td:nth-child(2){text-align:left}
   <div class="card">
     <h3 style="margin-top:0">每日明細</h3>
     <div style="overflow-x:auto"><table id="daily-table">
-      <thead><tr><th>店別</th><th>日期</th><th>開早現金</th><th>淨營業額</th><th>人事成本</th><th>人事%</th><th>現金</th><th>刷卡</th><th>外帶</th><th>中央廚房</th><th>Cash Tips</th><th>Card Tips</th><th>Tips%</th><th>留底</th><th>Env點算</th><th>袋中現金</th><th>結帳人</th><th>備註</th></tr></thead>
+      <thead><tr><th>店別</th><th>日期</th><th>開早現金</th><th>淨營業額</th><th>人事成本</th><th>人事%</th><th>現金</th><th>現金支出</th><th>刷卡</th><th>外帶</th><th>中央廚房</th><th>Cash Tips</th><th>Card Tips</th><th>Tips%</th><th>留底</th><th>Env點算</th><th>袋中現金</th><th>結帳人</th><th>備註</th></tr></thead>
       <tbody id="daily-body"></tbody>
     </table></div>
     <p class="muted" id="daily-empty" style="display:none">這個區間沒有資料。</p>
@@ -128,7 +128,7 @@ th:nth-child(2),td:nth-child(2){text-align:left}
   <div class="card">
     <h3 style="margin-top:0">週彙總 — 現金總結算 <span class="muted">（每週 Envelope 合計，整包存入）</span></h3>
     <div style="overflow-x:auto"><table>
-      <thead><tr><th>店別</th><th>週</th><th>天數</th><th>現金總結算</th><th>Card Tips</th><th>食材採購</th><th>人事成本</th><th>人事%</th></tr></thead>
+      <thead><tr><th>店別</th><th>週</th><th>天數</th><th>現金總結算</th><th>現金支出</th><th>Card Tips</th><th>食材採購</th><th>人事成本</th><th>人事%</th></tr></thead>
       <tbody id="weekly-body"></tbody>
     </table></div>
     <div style="height:10px"></div>
@@ -153,6 +153,11 @@ function $(id){ return document.getElementById(id); }
 function money(n){ return "$" + (parseFloat(n)||0).toFixed(2); }
 function round2(n){ return Math.round((parseFloat(n)||0)*100)/100; }
 function sum(rows, k){ return round2(rows.reduce(function(a,r){ return a + (parseFloat(r[k])||0); }, 0)); }
+function claimsTotal(r){ var cl = (r && r.claims) || []; var s = 0; for (var i = 0; i < cl.length; i++){ s += parseFloat(cl[i] && cl[i].amt) || 0; } return round2(s); }
+function claimsTip(r){ var cl = (r && r.claims) || []; var parts = []; for (var i = 0; i < cl.length; i++){ var a = parseFloat(cl[i] && cl[i].amt) || 0; if (a !== 0) parts.push((((cl[i].note || "") + "").trim() || "—") + " " + money(a)); } return parts.join("；"); }
+function payoutCell(r){ var tot = claimsTotal(r); if (tot === 0) return "<td>—</td>"; var tip = claimsTip(r).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); return "<td title=\"" + tip + "\">" + money(tot) + "</td>"; }
+function payoutSumCell(rs){ var s = 0; rs.forEach(function(r){ s += claimsTotal(r); }); s = round2(s); return "<td>" + (s === 0 ? "—" : money(s)) + "</td>"; }
+
 function isoOf(d){ var m=("0"+(d.getMonth()+1)).slice(-2); var dd=("0"+d.getDate()).slice(-2); return d.getFullYear()+"-"+m+"-"+dd; }
 function weekStartOf(dateStr){
   var d = new Date(dateStr + "T12:00:00");
@@ -406,7 +411,7 @@ function render(){
     var laborPctCell = lpctVal === null ? "—" : '<span style="font-weight:700;color:' + (lpctVal >= 30 ? "#b91c1c" : (lpctVal >= 25 ? "#b45309" : "inherit")) + '">' + lpctVal.toFixed(1) + "%</span>";
     return '<tr><td><span class="store-tag ' + (STORE_CLASS[r.store]||"") + '">' + (r.store||"") + '</span></td>' +
       '<td>' + r.date + '</td><td>' + (o ? money(o.total) : "—") + '</td>' +
-      '<td>' + money(r.netSales) + '</td><td>' + laborCell + '</td><td>' + laborPctCell + '</td><td>' + money(r.cashSales) + '</td><td>' + money(r.cardSales) + '</td>' +
+      '<td>' + money(r.netSales) + '</td><td>' + laborCell + '</td><td>' + laborPctCell + '</td><td>' + money(r.cashSales) + '</td>' + payoutCell(r) + '<td>' + money(r.cardSales) + '</td>' +
       '<td>' + money(r.takeout) + '</td><td>' + ((parseFloat(r.ckSales)||0) > 0 ? money(r.ckSales) : "—") + '</td><td>' + money(r.cashTips) + '</td><td>' + money(r.cardTips) + '</td>' +
       '<td>' + ((parseFloat(r.tipsPct)||0)*100).toFixed(2) + '%</td>' +
       '<td' + (floatBad ? ' class="flag"' : '') + '>' + floatCell + '</td>' +
@@ -423,6 +428,7 @@ function render(){
     weeks[key].days += 1;
     weeks[key].env = round2(weeks[key].env + (parseFloat(r.envelope)||0));
     weeks[key].ctips = round2(weeks[key].ctips + (parseFloat(r.cardTips)||0));
+    weeks[key].pay = round2((weeks[key].pay||0) + claimsTotal(r));
     weeks[key].net = round2(weeks[key].net + (parseFloat(r.netSales)||0));
   });
   filteredLabor().forEach(function(l){
@@ -441,7 +447,7 @@ function render(){
     .sort(function(a,b){ return a.week < b.week ? -1 : (a.week > b.week ? 1 : (a.store < b.store ? -1 : 1)); });
   $("weekly-body").innerHTML = wlist.map(function(w){
     return '<tr><td><span class="store-tag ' + (STORE_CLASS[w.store]||"") + '">' + w.store + '</span></td>' +
-      '<td>' + w.week + ' 起</td><td>' + w.days + '</td><td><strong>' + money(w.env) + '</strong></td><td>' + money(w.ctips) + '</td>' +
+      '<td>' + w.week + ' 起</td><td>' + w.days + '</td><td><strong>' + money(w.env) + '</strong></td><td>' + ((w.pay||0) !== 0 ? money(w.pay) : '—') + '</td><td>' + money(w.ctips) + '</td>' +
       '<td>' + (w.food > 0 ? money(w.food) : "—") + '</td>' +
       '<td>' + (w.labor > 0 ? "<b>" + money(w.labor) + "</b>" : "—") + '</td><td>' + (w.labor > 0 && w.net > 0 ? '<span style="font-weight:700;color:' + ((w.labor / w.net * 100) >= 30 ? "#b91c1c" : ((w.labor / w.net * 100) >= 25 ? "#b45309" : "inherit")) + '">' + (w.labor / w.net * 100).toFixed(1) + '%</span>' : "—") + '</td></tr>';
   }).join("");
