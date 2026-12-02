@@ -80,6 +80,8 @@
     background:#221d1a; color:#fff; padding:12px 20px; border-radius:999px; font-size:15px; box-shadow:0 6px 20px rgba(0,0,0,.3);
     max-width:88vw; text-align:center;}
   .toast.show{display:block;}
+  .modal{position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:60; align-items:center; justify-content:center; padding:16px; box-sizing:border-box}
+  .modal-box{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; width:100%; max-width:640px; max-height:86vh; overflow:auto; box-sizing:border-box}
   .kpis{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px;}
   .kpi.hot{border:2px solid #d97706; background:#fff7ed;}
   .kpi.hot .k{color:#9a3412; font-weight:700;}
@@ -370,6 +372,17 @@
   <footer data-i18n="footer">HOJA · 每日結帳工具（三店共用 · 中央資料庫版）</footer>
 </div>
 <div class="toast" id="toast"></div>
+<div class="modal" id="export-modal" style="display:none">
+  <div class="modal-box">
+    <h2 data-i18n="expModalTitle">⬇️ 匯出 CSV</h2>
+    <p class="hint" data-i18n="expModalHint">在這個畫面裡，瀏覽器不允許直接下載檔案。請按「複製 CSV」，再貼到 Excel 或 Google Sheets 就能用。</p>
+    <textarea id="export-text" readonly rows="10" style="width:100%; box-sizing:border-box; font-family:monospace; font-size:12px"></textarea>
+    <div style="display:flex; gap:8px; margin-top:10px">
+      <button class="btn" onclick="copyExport()" data-i18n="btnCopyCsv">📋 複製 CSV</button>
+      <button class="btn ghost" onclick="closeExport()" data-i18n="btnClose">關閉</button>
+    </div>
+  </div>
+</div>
 
 <script>
 "use strict";
@@ -481,6 +494,12 @@ var I18N = {
   exportTitle:{zh:"⬇️ 匯出",en:"⬇️ Export"},
   btnExpWeekly:{zh:"匯出週表 CSV（日期／Cash／Credit／Other）",en:"Export weekly CSV (Date / Cash / Credit / Other)"},
   btnExpFull:{zh:"匯出完整 CSV（全部欄位）",en:"Export full CSV (all fields)"},
+  expModalTitle:{zh:"⬇️ 匯出 CSV",en:"⬇️ Export CSV"},
+  expModalHint:{zh:"在這個畫面裡，瀏覽器不允許直接下載檔案。請按「複製 CSV」，再貼到 Excel 或 Google Sheets 就能用。",en:"Downloads are not allowed inside this view. Tap \"Copy CSV\" and paste into Excel or Google Sheets."},
+  btnCopyCsv:{zh:"📋 複製 CSV",en:"📋 Copy CSV"},
+  btnClose:{zh:"關閉",en:"Close"},
+  copiedToast:{zh:"已複製，去 Excel／Sheets 貼上即可",en:"Copied — paste into Excel / Sheets"},
+  copyFailToast:{zh:"複製失敗，請長按文字全選後手動複製",en:"Copy failed — long-press the text, select all, and copy manually"},
   syncTitle:{zh:"☁️ 資料同步（Google 試算表後台）",en:"☁️ Data Sync (Google Sheets)"},
   syncHint:{zh:"三家店共用同一本中央資料庫，資料以店別區分。貼上 Apps Script 網頁應用程式網址後，員工送出的資料會即時寫入 Google 試算表，後台也會讀取雲端全部資料。未設定時，資料只存在這支手機／這個瀏覽器（本機模式）。",en:"All three stores share one central database, separated by store. Once the Apps Script web app URL is set, submissions are written to Google Sheets right away and the dashboard reads the cloud data. If it is not set, data stays on this device only (local mode)."},
   lblStore:{zh:"本店店別（每台平板設定一次）",en:"This store (set once per tablet)"},
@@ -1265,13 +1284,37 @@ function kpiHot(k, v, s){ return '<div class="kpi hot"><div class="k">'+k+'</div
 
 /* ---------- 匯出 ---------- */
 function downloadCSV(name, text){
+  var inFrame = false;
+  try { inFrame = window.self !== window.top; } catch(e) { inFrame = true; }
+  if (inFrame){ openExportModal(text); return; }
   var blob = new Blob(["\ufeff"+text], {type:"text/csv;charset=utf-8"});
-  var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  if (document.body && document.body.appendChild) document.body.appendChild(a);
+  a.click();
+  if (a.remove) a.remove();
   setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+}
+function openExportModal(text){
+  $("export-text").value = text;
+  $("export-modal").style.display = "flex";
+}
+function closeExport(){ $("export-modal").style.display = "none"; }
+function copyExport(){
+  var ta = $("export-text"); ta.focus(); ta.select();
+  function done(){ toast(t("copiedToast")); }
+  function fail(){ toast(t("copyFailToast"), 3600); }
+  var nav = (typeof navigator !== "undefined") ? navigator : null;
+  if (nav && nav.clipboard && nav.clipboard.writeText){
+    nav.clipboard.writeText(ta.value).then(done, function(){
+      try { if (document.execCommand("copy")) done(); else fail(); } catch(e) { fail(); }
+    });
+  } else {
+    try { if (document.execCommand("copy")) done(); else fail(); } catch(e) { fail(); }
+  }
 }
 function exportWeekly(){
   var rows = allRecords.filter(ownStore).slice().sort(function(a,b){ return a.date<b.date?-1:1; });
-  var csv = "Store,Date,Weekday,Cash,Credit,Other\n" + rows.map(function(r){
+  var csv = "Store,Date,Weekday,Cash,Credit,Other,CentralKitchen\n" + rows.map(function(r){
     return [r.store||"", r.date, r.weekday||"", r.cashSales, r.cardSales, r.takeout, r.ckSales].join(",");
   }).join("\n");
   downloadCSV("hoja_closing_weekly_export.csv", csv);
