@@ -76,7 +76,7 @@
   .btn:active{background:var(--red-dark);}
   .btn.ghost{background:#fff; color:var(--red-dark); border:1.5px solid var(--red); box-shadow:none; font-size:15px; padding:12px;}
   .btn.small{width:auto; display:inline-block; padding:9px 16px; font-size:14.5px; margin-top:0;}
-  .toast{display:none; position:fixed; left:50%; bottom:26px; transform:translateX(-50%); z-index:50;
+  .toast{display:none; position:fixed; left:50%; bottom:26px; transform:translateX(-50%); z-index:80;
     background:#221d1a; color:#fff; padding:12px 20px; border-radius:999px; font-size:15px; box-shadow:0 6px 20px rgba(0,0,0,.3);
     max-width:88vw; text-align:center;}
   .toast.show{display:block;}
@@ -377,7 +377,8 @@
     <h2 data-i18n="expModalTitle">⬇️ 匯出 CSV</h2>
     <p class="hint" data-i18n="expModalHint">在這個畫面裡，瀏覽器不允許直接下載檔案。請按「複製 CSV」，再貼到 Excel 或 Google Sheets 就能用。</p>
     <textarea id="export-text" readonly rows="10" style="width:100%; box-sizing:border-box; font-family:monospace; font-size:12px"></textarea>
-    <div style="display:flex; gap:8px; margin-top:10px">
+    <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap">
+      <a class="btn" id="export-download" href="#" download="hoja_closing.csv" data-i18n="btnDownloadCsv" style="text-decoration:none">⬇️ 下載 CSV 檔案</a>
       <button class="btn" onclick="copyExport()" data-i18n="btnCopyCsv">📋 複製 CSV</button>
       <button class="btn ghost" onclick="closeExport()" data-i18n="btnClose">關閉</button>
     </div>
@@ -495,7 +496,8 @@ var I18N = {
   btnExpWeekly:{zh:"匯出週表 CSV（日期／Cash／Credit／Other）",en:"Export weekly CSV (Date / Cash / Credit / Other)"},
   btnExpFull:{zh:"匯出完整 CSV（全部欄位）",en:"Export full CSV (all fields)"},
   expModalTitle:{zh:"⬇️ 匯出 CSV",en:"⬇️ Export CSV"},
-  expModalHint:{zh:"在這個畫面裡，瀏覽器不允許直接下載檔案。請按「複製 CSV」，再貼到 Excel 或 Google Sheets 就能用。",en:"Downloads are not allowed inside this view. Tap \"Copy CSV\" and paste into Excel or Google Sheets."},
+  expModalHint:{zh:"可以先試「下載 CSV 檔案」；若下載沒反應，就按「複製 CSV」，再貼到 Excel 或 Google Sheets 就能用。",en:"Try \"Download CSV file\" first; if nothing downloads, tap \"Copy CSV\" and paste into Excel or Google Sheets."},
+  btnDownloadCsv:{zh:"⬇️ 下載 CSV 檔案",en:"⬇️ Download CSV file"},
   btnCopyCsv:{zh:"📋 複製 CSV",en:"📋 Copy CSV"},
   btnClose:{zh:"關閉",en:"Close"},
   copiedToast:{zh:"已複製，去 Excel／Sheets 貼上即可",en:"Copied — paste into Excel / Sheets"},
@@ -1283,19 +1285,22 @@ function kpi(k, v, s){ return '<div class="kpi"><div class="k">'+k+'</div><div c
 function kpiHot(k, v, s){ return '<div class="kpi hot"><div class="k">'+k+'</div><div class="v">'+v+'</div><div class="s">'+s+'</div></div>'; }
 
 /* ---------- 匯出 ---------- */
+var exportObjectUrl = null;
 function downloadCSV(name, text){
-  var inFrame = false;
-  try { inFrame = window.self !== window.top; } catch(e) { inFrame = true; }
-  if (inFrame){ openExportModal(text); return; }
-  var blob = new Blob(["\ufeff"+text], {type:"text/csv;charset=utf-8"});
-  var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
-  if (document.body && document.body.appendChild) document.body.appendChild(a);
-  a.click();
-  if (a.remove) a.remove();
-  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  openExportModal(name, text);
 }
-function openExportModal(text){
+function openExportModal(name, text){
   $("export-text").value = text;
+  var link = $("export-download");
+  if (link){
+    try {
+      var blob = new Blob(["\ufeff"+text], {type:"text/csv;charset=utf-8"});
+      if (exportObjectUrl) URL.revokeObjectURL(exportObjectUrl);
+      exportObjectUrl = URL.createObjectURL(blob);
+      link.href = exportObjectUrl;
+      link.setAttribute("download", name);
+    } catch(e) { link.href = "#"; }
+  }
   $("export-modal").style.display = "flex";
 }
 function closeExport(){ $("export-modal").style.display = "none"; }
