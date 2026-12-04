@@ -334,6 +334,23 @@
         <div class="hint" data-i18n="empHint">時數來自打卡紀錄（Homebase／7shifts），與小費結算同一份資料，供核對小費時數。「—」表示當日無計入工時。</div>
       </div>
 
+      <div class="card" id="drink-card" style="display:none">
+        <h2><span data-i18n="drinkTitle">🎟️ 飲料卷獎金</span><span class="en">Drink Tickets</span></h2>
+        <div class="hint" id="drink-hint" data-i18n="drinkHint">選日期後，逐人填當天賣出的飲料卷張數與班數（班數可填 0.5），按儲存。每張卷：售卷人 $5，另 $5 進當天共享池、依當天班數比例分配。下方期間彙總就是發薪時要填進 BONUS 的金額。</div>
+        <div class="row" style="margin:6px 0">
+          <label class="hint"><span data-i18n="drinkDateLbl">日期</span> <input type="date" id="drink-date" onchange="renderDrinkEntry()"></label>
+        </div>
+        <div class="scrollx"><table class="dt" id="tbl-drink-entry"></table></div>
+        <button class="btn" id="drink-save-btn" onclick="saveDrinkTickets()" data-i18n="drinkSave">儲存飲料卷</button>
+        <div class="flag" id="drink-flag"></div>
+        <h2 style="margin-top:18px"><span data-i18n="drinkSumTitle">🧾 期間彙總（發薪用）</span><span class="en">Period Summary</span></h2>
+        <div class="row" style="margin:6px 0">
+          <label class="hint"><span data-i18n="drinkPeriodLbl">薪水期間</span> <select id="drink-period" onchange="renderDrinkSummary()"></select></label>
+        </div>
+        <div class="scrollx"><table class="dt" id="tbl-drink-sum"></table></div>
+        <div class="hint" id="drink-check"></div>
+      </div>
+
       <div class="card">
         <h2 data-i18n="exportTitle">⬇️ 匯出</h2>
         <button class="btn ghost" onclick="exportWeekly()" data-i18n="btnExpWeekly">匯出週表 CSV（日期／Cash／Credit／Other）</button>
@@ -431,6 +448,10 @@ var rangeDays = 7;
 var allRecords = [];
 var allLabor = [];
 var allEmpHours = [];
+var allDrinkTickets = [];
+var allDrinkRoster = [];
+var drinkPeriodSel = "";
+var drinkEntryNames = [];
 var allFood = [];
 var allOpenings = [];
 var entryLoadedFor = "";
@@ -519,6 +540,30 @@ var I18N = {
   thEmpName:{zh:"員工",en:"Employee"},
   thEmpTotal:{zh:"合計",en:"Total"},
   empNoData:{zh:"本週尚無時數資料",en:"No hours data for this week yet"},
+  drinkTitle:{zh:"🎟️ 飲料卷獎金",en:"🎟️ Drink Ticket Bonus"},
+  drinkHint:{zh:"選日期後，逐人填當天賣出的飲料卷張數與班數（班數可填 0.5），按儲存。每張卷：售卷人 $5，另 $5 進當天共享池、依當天班數比例分配。下方期間彙總就是發薪時要填進 BONUS 的金額。",en:"Pick a date, enter each person's drink tickets sold and shifts (0.5 allowed), then save. Each ticket pays $5 to the seller, plus $5 into that day's shared pool, split by the day's shifts. The period summary below is what goes into payroll BONUS."},
+  drinkDateLbl:{zh:"日期",en:"Date"},
+  drinkThTickets:{zh:"售卷數",en:"Tickets Sold"},
+  drinkThShifts:{zh:"班數",en:"Shifts"},
+  drinkThShares:{zh:"份數（全天 1／半天 0.5）",en:"Shares (full day 1 / half day 0.5)"},
+  drinkHintS2:{zh:"選日期後，逐人填當天賣出的飲料卷張數，按儲存。二店每張卷 $10 全部歸售卷人，沒有共享池、不用填班數。下方期間彙總就是發薪時要填進 BONUS 的金額。",en:"Pick a date, enter each person's drink tickets sold, then save. At Store 2 each ticket pays $10 entirely to the seller — no shared pool and no shifts to enter. The period summary below is what goes into payroll BONUS."},
+  drinkHintS3:{zh:"選日期後，逐人填當天賣出的飲料卷張數與份數（全天 1 份、半天 0.5 份），按儲存。三店每張卷 $10 全部進當天共享池，依當天份數平均分配，售卷人沒有直領。下方期間彙總就是發薪時要填進 BONUS 的金額。",en:"Pick a date, enter each person's drink tickets sold and shares (full day = 1, half day = 0.5), then save. At Store 3 each ticket puts $10 into that day's shared pool, split by the day's shares — nothing is paid directly to the seller. The period summary below is what goes into payroll BONUS."},
+  drinkSave:{zh:"儲存飲料卷",en:"Save Drink Tickets"},
+  drinkSaved:{zh:"✓ 飲料卷已儲存（{date}）",en:"✓ Drink tickets saved ({date})"},
+  drinkSumTitle:{zh:"🧾 期間彙總（發薪用）",en:"🧾 Period Summary (for payroll)"},
+  drinkPeriodLbl:{zh:"薪水期間",en:"Pay Period"},
+  drinkThDirect:{zh:"售卷獎金",en:"Ticket Bonus"},
+  drinkThPool:{zh:"共享池獎金",en:"Pool Bonus"},
+  drinkThPoolAvg:{zh:"平均分獎金",en:"Pool Bonus (shared)"},
+  drinkThTotal:{zh:"總獎金",en:"Total Bonus"},
+  drinkThStatus:{zh:"狀態",en:"Status"},
+  drinkPayable:{zh:"應發合計",en:"Total Payable"},
+  drinkNotPay:{zh:"離職不發",en:"Not Paid (left)"},
+  drinkLeft:{zh:"離職",en:"Left"},
+  drinkActive:{zh:"在職",en:"Active"},
+  drinkNoShift:{zh:"⚠️ {dates} 有賣卷但沒有任何班數紀錄，當天共享池未分配，請確認班數是否漏填。",en:"⚠️ {dates}: tickets were sold but no shifts were recorded — that day's pool was not distributed. Please check for missing shifts."},
+  drinkNoRoster:{zh:"尚無名單資料（請確認雲端已同步）",en:"No roster data yet (check cloud sync)"},
+  drinkNoData:{zh:"本期尚無飲料卷紀錄",en:"No drink ticket records this period"},
   btnExpFull:{zh:"匯出完整 CSV（全部欄位）",en:"Export full CSV (all fields)"},
   expModalTitle:{zh:"⬇️ 匯出 CSV",en:"⬇️ Export CSV"},
   expModalHint:{zh:"可以先試「下載 CSV 檔案」；若下載沒反應，就按「複製 CSV」，再貼到 Excel 或 Google Sheets 就能用。",en:"Try \"Download CSV file\" first; if nothing downloads, tap \"Copy CSV\" and paste into Excel or Google Sheets."},
@@ -1152,19 +1197,21 @@ function loadAdmin(){
         allOpenings = j.openings ? j.openings : [];
         allLabor = j.labor ? j.labor : [];
         allEmpHours = j.emphours ? j.emphours : [];
+        allDrinkTickets = j.drinktickets ? j.drinktickets : [];
+        allDrinkRoster = j.drinkroster ? j.drinkroster : [];
         allFood = j.food ? j.food : [];
         renderAdmin();
         $("admin-note").textContent = t("adminSrcCloud", { store: storeName(cfg.store), n: allRecords.filter(ownStore).length });
       } else {
-        allRecords = loadLocal(); allOpenings = (j && j.openings) ? j.openings : loadOpenings(); allLabor = []; allFood = []; allEmpHours = []; renderAdmin();
+        allRecords = loadLocal(); allOpenings = (j && j.openings) ? j.openings : loadOpenings(); allLabor = []; allFood = []; allEmpHours = []; allDrinkTickets = []; allDrinkRoster = []; renderAdmin();
         $("admin-note").textContent = t("adminPinMismatch");
       }
     }).catch(function(){
-      allRecords = loadLocal(); allOpenings = loadOpenings(); allLabor = []; allFood = []; allEmpHours = []; renderAdmin();
+      allRecords = loadLocal(); allOpenings = loadOpenings(); allLabor = []; allFood = []; allEmpHours = []; allDrinkTickets = []; allDrinkRoster = []; renderAdmin();
       $("admin-note").textContent = t("adminSrcLocalFail", { n: allRecords.length });
     });
   } else {
-    allRecords = loadLocal(); allOpenings = loadOpenings(); allLabor = []; allFood = []; allEmpHours = []; renderAdmin();
+    allRecords = loadLocal(); allOpenings = loadOpenings(); allLabor = []; allFood = []; allEmpHours = []; allDrinkTickets = []; allDrinkRoster = []; renderAdmin();
     $("admin-note").textContent = t("adminSrcLocal", { n: allRecords.length });
   }
 }
@@ -1307,6 +1354,7 @@ function renderAdmin(){
   }).join("");
   $("tbl-weeks").innerHTML = wth + wtb;
   renderDeposit();
+  renderDrink();
 }
 function fmtH(v){ var n = Math.round((parseFloat(v)||0)*100)/100; return n ? String(n) : "0"; }
 function escHtml(s){ return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
@@ -1372,6 +1420,206 @@ function renderEmpHours(){
   var grand = dayTotals.reduce(function(s, v){ return s + v; }, 0);
   var tf = "<tr><td><b>"+t("thEmpTotal")+"</b></td>" + dayTotals.map(function(v){ return "<td><b>"+(v ? fmtH(v) : "—")+"</b></td>"; }).join("") + "<td><b>"+fmtH(grand)+"</b></td></tr>";
   tbl.innerHTML = th + tb + tf;
+}
+/* ---------- 飲料卷獎金（三店共用；店長後台輸入＋期間彙總） ---------- */
+/* 各店費率（每張卷）：direct＝售卷人直領、pool＝撥進當天共享池的金額。
+   一店：$5 直領＋$5 進池（池依當天班數分）；二店：$10 全歸售卷人、無池、不用填班數；
+   三店：$0 直領＋$10 全進池（池依當天「份數」分：全天 1 份、半天 0.5 份）。
+   日後要改金額，改這個設定物件即可。 */
+var DRINK_RATES = {
+  "一店": { direct: 5, pool: 5 },
+  "二店": { direct: 10, pool: 0 },
+  "三店": { direct: 0, pool: 10 }
+};
+/* 各店薪水期間錨點（雙週一期、週日開始）：任一期的起始週日；以此推算任意日期所屬期間。
+   一店是 A 週期、二店與三店是 B 週期。 */
+var DRINK_ANCHORS = { "一店": "2026-11-15", "二店": "2026-11-08", "三店": "2026-11-08" };
+function drinkRates(store){ return DRINK_RATES[store || cfg.store] || null; }
+function drinkStoreOK(){ return !!drinkRates(); }
+function torontoTodayStr(){
+  try {
+    var parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+    var m = {};
+    parts.forEach(function(p){ m[p.type] = p.value; });
+    if (m.year && m.month && m.day) return m.year + "-" + m.month + "-" + m.day;
+  } catch(e){}
+  return todayStr();
+}
+function isoAddDays(dateStr, n){
+  var d = new Date(dateStr + "T12:00:00"); d.setDate(d.getDate() + n); return isoOf(d);
+}
+/* 任意日期 → 所屬薪水期間 {start, end}（雙週、週日起訖）；非飲料卷店回傳 null */
+function drinkPeriodOf(dateStr, store){
+  var anchor = DRINK_ANCHORS[store || cfg.store];
+  if (!anchor || !dateStr) return null;
+  var a = new Date(anchor + "T12:00:00"), d = new Date(dateStr + "T12:00:00");
+  var diff = Math.round((d - a) / 86400000);
+  var idx = Math.floor(diff / 14);
+  var start = isoAddDays(anchor, idx * 14);
+  return { start: start, end: isoAddDays(start, 13), index: idx };
+}
+/* 期間彙總（純計算，方便測試）：逐人售卷獎金＋共享池獎金，費率依店別（DRINK_RATES）；
+   共享池逐日算：當日池＝pool 費率×當日總卷數，依當日班數／份數比例分；
+   當日無人有班，該日池不分配並列入 noShiftDays（無共享池的店不列）。
+   離職者金額照算但歸 notPayable。 */
+function computeDrinkSummary(store, start, end){
+  var rates = DRINK_RATES[store];
+  if (!rates) return { list: [], payable: 0, notPayable: 0, noShiftDays: [], rates: null };
+  var roster = (allDrinkRoster || []).filter(function(r){ return r.store === store; });
+  var status = {};
+  roster.forEach(function(r){ status[r.name] = r.status || "在職"; });
+  var rows = (allDrinkTickets || []).filter(function(r){
+    return r.store === store && r.date >= start && r.date <= end;
+  });
+  var dayTickets = {}, dayShifts = {};
+  rows.forEach(function(r){
+    dayTickets[r.date] = (dayTickets[r.date] || 0) + (parseFloat(r.tickets) || 0);
+    dayShifts[r.date] = (dayShifts[r.date] || 0) + (parseFloat(r.shifts) || 0);
+  });
+  var per = {};
+  function slot(name){
+    if (!per[name]) per[name] = { name: name, tickets: 0, direct: 0, pool: 0 };
+    return per[name];
+  }
+  roster.forEach(function(r){ slot(r.name); });
+  rows.forEach(function(r){
+    var p = slot(r.name);
+    var tk = parseFloat(r.tickets) || 0, sh = parseFloat(r.shifts) || 0;
+    p.tickets += tk;
+    p.direct = round2(p.direct + tk * rates.direct);
+    var ds = dayShifts[r.date] || 0;
+    if (ds > 0) p.pool += sh * (rates.pool * (dayTickets[r.date] || 0) / ds);
+  });
+  var list = Object.keys(per).map(function(name){
+    var p = per[name];
+    p.pool = round2(p.pool);
+    p.status = status[name] || "在職";
+    p.total = round2(p.direct + p.pool);
+    return p;
+  });
+  list.sort(function(x, y){ return (y.total - x.total) || (x.name < y.name ? -1 : 1); });
+  var payable = 0, notPayable = 0;
+  list.forEach(function(p){
+    if (p.status === "離職") notPayable = round2(notPayable + p.total);
+    else payable = round2(payable + p.total);
+  });
+  var noShiftDays = rates.pool > 0 ? Object.keys(dayTickets).filter(function(d){
+    return dayTickets[d] > 0 && !(dayShifts[d] > 0);
+  }).sort() : [];
+  return { list: list, payable: payable, notPayable: notPayable, noShiftDays: noShiftDays, rates: rates };
+}
+function renderDrink(){
+  var card = $("drink-card");
+  if (!card) return;
+  if (!drinkStoreOK()){ card.style.display = "none"; return; }
+  card.style.display = "";
+  var hint = $("drink-hint");
+  if (hint) hint.textContent = t(cfg.store === "二店" ? "drinkHintS2" : (cfg.store === "三店" ? "drinkHintS3" : "drinkHint"));
+  var dEl = $("drink-date");
+  if (dEl && !dEl.value) dEl.value = torontoTodayStr();
+  var sel = $("drink-period");
+  var cur = drinkPeriodOf(torontoTodayStr(), cfg.store);
+  if (sel && cur){
+    var prev = drinkPeriodOf(isoAddDays(cur.start, -1), cfg.store);
+    var opts = [prev, cur].filter(function(p){ return !!p; });
+    var keep = drinkPeriodSel;
+    sel.innerHTML = opts.map(function(p){ return '<option value="' + p.start + '">' + p.start + " – " + p.end + "</option>"; }).join("");
+    sel.value = opts.some(function(p){ return p.start === keep; }) ? keep : cur.start;
+    drinkPeriodSel = sel.value;
+  }
+  renderDrinkEntry();
+  renderDrinkSummary();
+}
+function renderDrinkEntry(){
+  var tbl = $("tbl-drink-entry");
+  if (!tbl) return;
+  var dateEl = $("drink-date");
+  var date = (dateEl && dateEl.value) || torontoTodayStr();
+  var roster = (allDrinkRoster || []).filter(function(r){ return r.store === cfg.store && r.status === "在職"; });
+  drinkEntryNames = roster.map(function(r){ return r.name; });
+  if (!roster.length){ tbl.innerHTML = "<tr><td>" + t("drinkNoRoster") + "</td></tr>"; return; }
+  var existing = {};
+  (allDrinkTickets || []).forEach(function(r){
+    if (r.store === cfg.store && r.date === date) existing[r.name] = r;
+  });
+  var rates = drinkRates();
+  var showShifts = !!rates && rates.pool > 0;
+  var shiftLbl = cfg.store === "三店" ? t("drinkThShares") : t("drinkThShifts");
+  var th = "<tr><th>" + t("thEmpName") + "</th><th>" + t("drinkThTickets") + "</th>" + (showShifts ? "<th>" + shiftLbl + "</th>" : "") + "</tr>";
+  var tb = roster.map(function(r, i){
+    var e = existing[r.name] || {};
+    var tk = (e.tickets === undefined || e.tickets === null || e.tickets === "") ? "" : e.tickets;
+    var sh = (e.shifts === undefined || e.shifts === null || e.shifts === "") ? "" : e.shifts;
+    return "<tr><td>" + escHtml(r.name) + "</td>" +
+      '<td><input type="number" min="0" step="1" inputmode="numeric" id="drink-tk-' + i + '" value="' + tk + '" style="width:84px"></td>' +
+      (showShifts ? '<td><input type="number" min="0" step="0.5" inputmode="decimal" id="drink-sh-' + i + '" value="' + sh + '" style="width:84px"></td>' : "") + "</tr>";
+  }).join("");
+  tbl.innerHTML = th + tb;
+}
+function renderDrinkSummary(){
+  var tbl = $("tbl-drink-sum");
+  if (!tbl) return;
+  var psel = $("drink-period");
+  if (psel && psel.value) drinkPeriodSel = psel.value;
+  var per = drinkPeriodOf(drinkPeriodSel || torontoTodayStr(), cfg.store);
+  if (!per){ tbl.innerHTML = ""; return; }
+  var res = computeDrinkSummary(cfg.store, per.start, per.end);
+  var rates = res.rates || drinkRates() || { direct: 0, pool: 0 };
+  var showDirect = rates.direct > 0, showPool = rates.pool > 0;
+  var poolLbl = showDirect ? t("drinkThPool") : t("drinkThPoolAvg");
+  var ncols = 4 + (showDirect ? 1 : 0) + (showPool ? 1 : 0);
+  var shown = res.list.filter(function(p){ return p.tickets > 0 || p.total > 0; });
+  var th = "<tr><th>" + t("thEmpName") + "</th><th>" + t("drinkThTickets") + "</th>" +
+    (showDirect ? "<th>" + t("drinkThDirect") + "</th>" : "") +
+    (showPool ? "<th>" + poolLbl + "</th>" : "") +
+    "<th>" + t("drinkThTotal") + "</th><th>" + t("drinkThStatus") + "</th></tr>";
+  var tb = shown.length ? shown.map(function(p){
+    var left = p.status === "離職";
+    return "<tr" + (left ? ' style="opacity:.55"' : "") + "><td>" + escHtml(p.name) + "</td><td>" + fmtH(p.tickets) + "</td>" +
+      (showDirect ? "<td>" + money(p.direct) + "</td>" : "") +
+      (showPool ? "<td>" + money(p.pool) + "</td>" : "") +
+      "<td><b>" + money(p.total) + "</b></td><td>" + (left ? t("drinkLeft") : t("drinkActive")) + "</td></tr>";
+  }).join("") : "<tr><td colspan=\"" + ncols + "\">" + t("drinkNoData") + "</td></tr>";
+  var labelSpan = ncols - 2;
+  var tf = "<tr><td colspan=\"" + labelSpan + "\"><b>" + t("drinkPayable") + "</b></td><td><b>" + money(res.payable) + "</b></td><td></td></tr>" +
+           "<tr><td colspan=\"" + labelSpan + "\">" + t("drinkNotPay") + "</td><td>" + money(res.notPayable) + "</td><td></td></tr>";
+  tbl.innerHTML = th + tb + tf;
+  var chk = $("drink-check");
+  if (chk) chk.textContent = res.noShiftDays.length ? t("drinkNoShift", { dates: res.noShiftDays.join("、") }) : "";
+}
+function saveDrinkTickets(){
+  if (!drinkStoreOK()) return;
+  var dateEl = $("drink-date");
+  var date = dateEl && dateEl.value;
+  if (!date){ toast(t("needDate")); return; }
+  var rows = drinkEntryNames.map(function(name, i){
+    var tkEl = $("drink-tk-" + i), shEl = $("drink-sh-" + i);
+    return { name: name,
+             tickets: tkEl ? (parseFloat(tkEl.value) || 0) : 0,
+             shifts: shEl ? (parseFloat(shEl.value) || 0) : 0 };
+  });
+  var rec = { type: "drinktickets", store: cfg.store, date: date, rows: rows, submittedAt: new Date().toISOString() };
+  /* 先更新本機記憶體副本，彙總立即反映；雲端寫入後下次進後台會再同步 */
+  allDrinkTickets = (allDrinkTickets || []).filter(function(r){ return !(r.store === cfg.store && r.date === date); });
+  rows.forEach(function(r){
+    if (r.tickets || r.shifts) allDrinkTickets.push({ store: cfg.store, date: date, name: r.name, tickets: r.tickets, shifts: r.shifts, submittedAt: rec.submittedAt });
+  });
+  renderDrinkSummary();
+  var flag = $("drink-flag");
+  if (cfg.endpoint){
+    var btn = $("drink-save-btn");
+    if (btn){ btn.disabled = true; }
+    postToCloud(rec).then(function(ok){
+      if (btn){ btn.disabled = false; }
+      if (ok){ if (flag){ flag.className = "flag ok"; flag.textContent = t("drinkSaved", { date: date }); } toast(t("drinkSaved", { date: date })); }
+      else if (flag){ flag.className = "flag bad"; flag.textContent = t("syncFailToast"); }
+    }).catch(function(){
+      if (btn){ btn.disabled = false; }
+      if (flag){ flag.className = "flag bad"; flag.textContent = t("syncFailToast"); }
+    });
+  } else if (flag){
+    flag.className = "flag ok"; flag.textContent = t("drinkSaved", { date: date });
+  }
 }
 function kpi(k, v, s){ return '<div class="kpi"><div class="k">'+k+'</div><div class="v">'+v+'</div><div class="s">'+s+'</div></div>'; }
 function kpiHot(k, v, s){ return '<div class="kpi hot"><div class="k">'+k+'</div><div class="v">'+v+'</div><div class="s">'+s+'</div></div>'; }
