@@ -1214,8 +1214,8 @@ function refreshOpenings(){
 function showView(v){
   if (v !== "setup") setupUnlocked = false;
   ["opening","entry","admin","setup"].forEach(function(x){
-    $("view-"+x).classList.toggle("on", x===v);
-    $("tab-"+x).classList.toggle("on", x===v);
+    var vv = $("view-"+x); if (vv) vv.classList.toggle("on", x===v);
+    var tt = $("tab-"+x); if (tt) tt.classList.toggle("on", x===v);
   });
   if (v === "entry"){ loadEntryForDate(); refreshOpenings(); }
   if (v === "opening") loadOpeningForDate();
