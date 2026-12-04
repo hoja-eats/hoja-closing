@@ -457,6 +457,7 @@ var rangeDays = 7;
 var allRecords = [];
 var allLabor = [];
 var allEmpHours = [];
+var allTipsWeight = [];
 var allDrinkTickets = [];
 var allDrinkRoster = [];
 var drinkPeriodSel = "";
@@ -547,6 +548,7 @@ var I18N = {
   empWeekLbl:{zh:"週別",en:"Week"},
   empHint:{zh:"時數來自打卡紀錄（Homebase／7shifts），與小費結算同一份資料，供核對小費時數。「—」表示當日無計入工時。",en:"Hours come from time-clock records (Homebase / 7shifts) — the same data used for tip settlement. \"—\" means no counted hours that day."},
   thEmpName:{zh:"員工",en:"Employee"},
+  thShare:{zh:"小費%",en:"Tips %"},
   thEmpTotal:{zh:"合計",en:"Total"},
   empNoData:{zh:"本週尚無時數資料",en:"No hours data for this week yet"},
   drinkTitle:{zh:"🎟️ 飲料卷獎金",en:"🎟️ Drink Ticket Bonus"},
@@ -1241,6 +1243,7 @@ function loadAdmin(){
         allOpenings = j.openings ? j.openings : [];
         allLabor = j.labor ? j.labor : [];
         allEmpHours = j.emphours ? j.emphours : [];
+        allTipsWeight = j.tipsweight ? j.tipsweight : [];
         allDrinkTickets = j.drinktickets ? j.drinktickets : [];
         allDrinkRoster = j.drinkroster ? j.drinkroster : [];
         allFood = j.food ? j.food : [];
@@ -1431,6 +1434,18 @@ function renderDeposit(){
   }
   renderEmpHours();
 }
+/* 小費 Share %：依「小費權重」資料（同店同名）取該週適用值——
+   effectiveFrom 為空是基本值，否則取 effectiveFrom <= 該週週日的最新一筆；無資料回 null */
+function shareOf(name, week){
+  var best = null, bestEf = "";
+  (allTipsWeight||[]).forEach(function(r){
+    if (r.store !== cfg.store || r.name !== name) return;
+    var ef = r.effectiveFrom || "";
+    if (ef && ef > week) return;
+    if (best === null || ef >= bestEf){ best = parseFloat(r.sharePct) || 0; bestEf = ef; }
+  });
+  return best;
+}
 function renderEmpHours(){
   var sel = $("emp-week");
   var tbl = $("tbl-emphours");
@@ -1452,7 +1467,7 @@ function renderEmpHours(){
   function nTotal(n){ return days.reduce(function(s, ds){ return s + (byName[n][ds]||0); }, 0); }
   names.sort(function(a, b){ return nTotal(b) - nTotal(a) || (a < b ? -1 : 1); });
   var LP = (cfg.lang === "en") ? "(" : "（", RP = (cfg.lang === "en") ? ")" : "）";
-  var th = "<tr><th>"+t("thEmpName")+"</th>" + days.map(function(ds, i){ return "<th>"+ds.slice(5).replace("-","/")+LP+WD[i]+RP+"</th>"; }).join("") + "<th>"+t("thEmpTotal")+"</th></tr>";
+  var th = "<tr><th>"+t("thEmpName")+"</th><th>"+t("thShare")+"</th>" + days.map(function(ds, i){ return "<th>"+ds.slice(5).replace("-","/")+LP+WD[i]+RP+"</th>"; }).join("") + "<th>"+t("thEmpTotal")+"</th></tr>";
   var dayTotals = days.map(function(){ return 0; });
   var tb = names.map(function(n){
     var cells = days.map(function(ds, i){
@@ -1460,10 +1475,12 @@ function renderEmpHours(){
       if (v) dayTotals[i] += v;
       return "<td>"+(v ? fmtH(v) : "—")+"</td>";
     }).join("");
-    return "<tr><td>"+escHtml(n)+"</td>"+cells+"<td><b>"+fmtH(nTotal(n))+"</b></td></tr>";
+    var sh = shareOf(n, week);
+    var shTxt = (sh === null) ? "—" : (Math.round(sh * 100) + "%");
+    return "<tr><td>"+escHtml(n)+"</td><td>"+shTxt+"</td>"+cells+"<td><b>"+fmtH(nTotal(n))+"</b></td></tr>";
   }).join("");
   var grand = dayTotals.reduce(function(s, v){ return s + v; }, 0);
-  var tf = "<tr><td><b>"+t("thEmpTotal")+"</b></td>" + dayTotals.map(function(v){ return "<td><b>"+(v ? fmtH(v) : "—")+"</b></td>"; }).join("") + "<td><b>"+fmtH(grand)+"</b></td></tr>";
+  var tf = "<tr><td><b>"+t("thEmpTotal")+"</b></td><td></td>" + dayTotals.map(function(v){ return "<td><b>"+(v ? fmtH(v) : "—")+"</b></td>"; }).join("") + "<td><b>"+fmtH(grand)+"</b></td></tr>";
   tbl.innerHTML = th + tb + tf;
 }
 /* ---------- 飲料卷獎金（三店共用；店長後台輸入＋期間彙總） ---------- */
