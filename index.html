@@ -1407,7 +1407,8 @@ function renderEmpHours(){
   if (!names.length){ tbl.innerHTML = "<tr><td>"+t("empNoData")+"</td></tr>"; return; }
   function nTotal(n){ return days.reduce(function(s, ds){ return s + (byName[n][ds]||0); }, 0); }
   names.sort(function(a, b){ return nTotal(b) - nTotal(a) || (a < b ? -1 : 1); });
-  var th = "<tr><th>"+t("thEmpName")+"</th>" + days.map(function(ds, i){ return "<th>"+ds.slice(5)+" "+WD[i]+"</th>"; }).join("") + "<th>"+t("thEmpTotal")+"</th></tr>";
+  var LP = (cfg.lang === "en") ? "(" : "（", RP = (cfg.lang === "en") ? ")" : "）";
+  var th = "<tr><th>"+t("thEmpName")+"</th>" + days.map(function(ds, i){ return "<th>"+ds.slice(5).replace("-","/")+LP+WD[i]+RP+"</th>"; }).join("") + "<th>"+t("thEmpTotal")+"</th></tr>";
   var dayTotals = days.map(function(){ return 0; });
   var tb = names.map(function(n){
     var cells = days.map(function(ds, i){
