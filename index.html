@@ -1277,7 +1277,7 @@ function setRange(d){
   [7,28,0,"t","y","c"].forEach(function(x){ $("rng-"+x).classList.toggle("on", x===d); });
   $("adm-custom").style.display = d === "c" ? "flex" : "none";
   if (d === "c" && !$("adm-from").value && !$("adm-to").value){
-    var td = isoOf(new Date());
+    var td = torontoTodayStr();
     $("adm-from").value = td.slice(0, 8) + "01";
     $("adm-to").value = td;
   }
@@ -1313,9 +1313,10 @@ function loadAdmin(){
     $("admin-note").textContent = t("adminSrcLocal", { n: allRecords.length });
   }
 }
+/* 期間篩選一律以多倫多（店的營業日）日期為準：在台灣看後台才不會差一天 */
 function inRange(rec){
-  if (rangeDays === "t") return rec.date === isoOf(new Date());
-  if (rangeDays === "y"){ var yd = new Date(); yd.setDate(yd.getDate() - 1); return rec.date === isoOf(yd); }
+  if (rangeDays === "t") return rec.date === torontoTodayStr();
+  if (rangeDays === "y") return rec.date === isoAddDays(torontoTodayStr(), -1);
   if (rangeDays === "c"){
     var cf = $("adm-from").value, ct = $("adm-to").value;
     if (cf && rec.date < cf) return false;
@@ -1323,8 +1324,7 @@ function inRange(rec){
     return true;
   }
   if (rangeDays === 0) return true;
-  var cut = new Date(); cut.setDate(cut.getDate() - (rangeDays - 1));
-  return rec.date >= isoOf(cut);
+  return rec.date >= isoAddDays(torontoTodayStr(), -(rangeDays - 1));
 }
 function isoOf(d){ var m=("0"+(d.getMonth()+1)).slice(-2); var dd=("0"+d.getDate()).slice(-2); return d.getFullYear()+"-"+m+"-"+dd; }
 function sum(rows, k){ return round2(rows.reduce(function(a,r){ return a + (parseFloat(r[k])||0); }, 0)); }
