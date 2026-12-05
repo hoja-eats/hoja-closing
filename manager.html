@@ -342,7 +342,7 @@
       <div class="card">
         <h2><span data-i18n="depTitle">💰 每週應存入現金與小費（週日–週六）</span><span class="en">Deposit &amp; Tips</span></h2>
         <div class="scrollx"><table class="dt" id="tbl-deposit"></table></div>
-        <div class="hint" data-i18n="depHint">「應存入現金」＝當週每日 Envelope 合計，整包存入戶頭。「信用卡應領出」＝週 Card Tips 扣 5% 後的金額，是要從戶頭領出來發放的部分。</div>
+        <div class="hint" data-i18n="depHint">「應存入現金」＝當週每日 Envelope 合計，整包存入戶頭。「領出給店長」＝總公司從戶頭領出交給店長發放的金額＝小費合計的 95%（主管 10%＋員工 85%）。</div>
         <h2 style="margin-top:18px"><span data-i18n="empTitle">👥 員工時數對照</span><span class="en">Employee Hours</span></h2>
         <div class="row" style="margin:6px 0">
           <label class="hint"><span data-i18n="empWeekLbl">週別</span> <select id="emp-week" onchange="renderEmpHours()"></select></label>
@@ -560,7 +560,7 @@ var I18N = {
   exportTitle:{zh:"⬇️ 匯出",en:"⬇️ Export"},
   btnExpWeekly:{zh:"匯出週表 CSV（日期／Cash／Credit／Other）",en:"Export weekly CSV (Date / Cash / Credit / Other)"},
   depTitle:{zh:"💰 每週應存入現金與小費（週日–週六）",en:"💰 Weekly Cash to Deposit & Tips (Sun–Sat)"},
-  depHint:{zh:"「應存入現金」＝當週每日 Envelope 合計，整包存入戶頭。「領出給店長」＝總公司從戶頭領出交給店長發放的金額＝小費合計的 95%（主管 10%＋員工 85%）；公司 5% 以現金＋刷卡小費總數計算。",en:"\"Cash to Deposit\" = the week's total Envelope Cash, deposited as one lump sum. \"To Manager\" = the amount head office withdraws from the account and hands to the manager for payout = 95% of total tips (Manager 10% + Staff 85%); the Company 5% is calculated on Cash + Card Tips combined."},
+  depHint:{zh:"「應存入現金」＝當週每日 Envelope 合計，整包存入戶頭。「領出給店長」＝總公司從戶頭領出交給店長發放的金額＝小費合計的 95%（主管 10%＋員工 85%）。",en:"\"Cash to Deposit\" = the week's total Envelope Cash, deposited as one lump sum. \"To Manager\" = the amount head office withdraws from the account and hands to the manager for payout = 95% of total tips (Manager 10% + Staff 85%)."},
   thDeposit:{zh:"應存入現金",en:"Cash to Deposit"},
   thCashTipsW:{zh:"現金小費",en:"Cash Tips"},
   thCardTipsW:{zh:"刷卡小費",en:"Card Tips"},
