@@ -209,8 +209,20 @@ function loadData(){
     $("load-note").textContent = "";
   });
 }
+/* 多倫多日期 ±n 天（期間篩選一律以多倫多營業日為準，避免台灣時差差一天） */
+function torontoAddDays(n){
+  var p = torontoToday().split("-");
+  var d = new Date(+p[0], +p[1] - 1, +p[2]);
+  d.setDate(d.getDate() + n);
+  return isoOf(d);
+}
+function torontoWeekSunday(){
+  var p = torontoToday().split("-");
+  var d = new Date(+p[0], +p[1] - 1, +p[2]);
+  d.setDate(d.getDate() - d.getDay());
+  return isoOf(d);
+}
 function inRange(rec){
-  var today = new Date();
   if (rangeMode === "today"){
     return rec.date === torontoToday();
   }
@@ -218,21 +230,18 @@ function inRange(rec){
     return rec.date === torontoYesterday();
   }
   if (rangeMode === "7"){
-    var start = new Date(today); start.setDate(today.getDate() - today.getDay());
-    return rec.date >= isoOf(start);
+    return rec.date >= torontoWeekSunday();
   }
   if (rangeMode === "prev7"){
-    var s = new Date(today); s.setDate(today.getDate() - today.getDay() - 7);
-    var e = new Date(today); e.setDate(today.getDate() - today.getDay() - 1);
-    return rec.date >= isoOf(s) && rec.date <= isoOf(e);
+    var sun0 = torontoWeekSunday();
+    var prevSun = isoOf(new Date(new Date(sun0 + "T12:00:00").getTime() - 7 * 86400000));
+    return rec.date >= prevSun && rec.date < sun0;
   }
   if (rangeMode === "7d"){
-    var c7 = new Date(today); c7.setDate(today.getDate() - 6);
-    return rec.date >= isoOf(c7);
+    return rec.date >= torontoAddDays(-6);
   }
   if (rangeMode === "30d"){
-    var c30 = new Date(today); c30.setDate(today.getDate() - 29);
-    return rec.date >= isoOf(c30);
+    return rec.date >= torontoAddDays(-29);
   }
   if (rangeMode === "custom"){
     var cf = $("custom-from").value, ct = $("custom-to").value;
