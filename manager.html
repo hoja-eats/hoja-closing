@@ -342,7 +342,7 @@
       <div class="card">
         <h2><span data-i18n="depTitle">💰 每週應存入現金與小費（週日–週六）</span><span class="en">Deposit &amp; Tips</span></h2>
         <div class="scrollx"><table class="dt" id="tbl-deposit"></table></div>
-        <div class="hint" data-i18n="depHint">「應存入現金」＝當週每日 Envelope 合計，整包存入戶頭。「領出給店長」＝總公司從戶頭領出交給店長發放的金額＝小費合計的 95%（主管 10%＋員工 85%）。</div>
+        <div class="hint" data-i18n="depHint">「應存入現金」＝當週每日 Envelope 合計，整包存入戶頭。現金小費留在店裡直接發放；「領出給店長」＝總公司從戶頭領出交給店長的淨額＝小費合計的 95%（主管 10%＋員工 85%）−現金小費。</div>
         <h2 style="margin-top:18px"><span data-i18n="empTitle">👥 員工時數對照</span><span class="en">Employee Hours</span></h2>
         <div class="row" style="margin:6px 0">
           <label class="hint"><span data-i18n="empWeekLbl">週別</span> <select id="emp-week" onchange="renderEmpHours()"></select></label>
@@ -560,7 +560,7 @@ var I18N = {
   exportTitle:{zh:"⬇️ 匯出",en:"⬇️ Export"},
   btnExpWeekly:{zh:"匯出週表 CSV（日期／Cash／Credit／Other）",en:"Export weekly CSV (Date / Cash / Credit / Other)"},
   depTitle:{zh:"💰 每週應存入現金與小費（週日–週六）",en:"💰 Weekly Cash to Deposit & Tips (Sun–Sat)"},
-  depHint:{zh:"「應存入現金」＝當週每日 Envelope 合計，整包存入戶頭。「領出給店長」＝總公司從戶頭領出交給店長發放的金額＝小費合計的 95%（主管 10%＋員工 85%）。",en:"\"Cash to Deposit\" = the week's total Envelope Cash, deposited as one lump sum. \"To Manager\" = the amount head office withdraws from the account and hands to the manager for payout = 95% of total tips (Manager 10% + Staff 85%)."},
+  depHint:{zh:"「應存入現金」＝當週每日 Envelope 合計，整包存入戶頭。現金小費留在店裡直接發放；「領出給店長」＝總公司從戶頭領出交給店長的淨額＝小費合計的 95%（主管 10%＋員工 85%）−現金小費。",en:"\"Cash to Deposit\" = the week's total Envelope Cash, deposited as one lump sum. \"To Manager\" = the net amount head office withdraws from the account and hands to the manager = 95% of total tips (Manager 10% + Staff 85%) minus cash tips; cash tips stay at the store and are paid out directly there."},
   thDeposit:{zh:"應存入現金",en:"Cash to Deposit"},
   thCashTipsW:{zh:"現金小費",en:"Cash Tips"},
   thCardTipsW:{zh:"刷卡小費",en:"Card Tips"},
@@ -568,7 +568,7 @@ var I18N = {
   thMgr10:{zh:"主管 10%",en:"Manager 10%"},
   thCo5:{zh:"公司 5%",en:"Company 5%"},
   thStaff85:{zh:"員工 85%",en:"Staff 85%"},
-  thToManager:{zh:"領出給店長（95%）",en:"To Manager (95%)"},
+  thToManager:{zh:"領出給店長（淨額）",en:"To Manager (net)"},
   empTitle:{zh:"👥 員工時數對照",en:"👥 Employee Hours"},
   empWeekLbl:{zh:"週別",en:"Week"},
   empHint:{zh:"時數來自打卡紀錄（Homebase／7shifts），與小費結算同一份資料，供核對小費時數。「—」表示當日無計入工時。",en:"Hours come from time-clock records (Homebase / 7shifts) — the same data used for tip settlement. \"—\" means no counted hours that day."},
@@ -1516,7 +1516,7 @@ function renderDeposit(){
     var cash = sum(rs,"cashTips");
     var card = sum(rs,"cardTips");
     var tot = round2(cash + card);
-    return "<tr><td>"+storeName(g.store)+"</td><td>"+g.week+"</td><td><b>"+money(sum(rs,"envelope"))+"</b></td><td>"+money(cash)+"</td><td>"+money(card)+"</td><td>"+money(tot)+"</td><td>"+money(round2(tot*0.10))+"</td><td>"+money(round2(tot*0.05))+"</td><td>"+money(round2(tot*0.85))+"</td><td><b>"+money(round2(tot*0.95))+"</b></td></tr>";
+    return "<tr><td>"+storeName(g.store)+"</td><td>"+g.week+"</td><td><b>"+money(sum(rs,"envelope"))+"</b></td><td>"+money(cash)+"</td><td>"+money(card)+"</td><td>"+money(tot)+"</td><td>"+money(round2(tot*0.10))+"</td><td>"+money(round2(tot*0.05))+"</td><td>"+money(round2(tot*0.85))+"</td><td><b>"+money(round2(tot*0.95 - cash))+"</b></td></tr>";
   }).join("");
   $("tbl-deposit").innerHTML = th + tb;
   var sel = $("emp-week");
