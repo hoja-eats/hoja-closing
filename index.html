@@ -968,7 +968,7 @@ function zscanPhoto(input){
   var img = new Image();
   img.onload = function(){
     try {
-      var scale = Math.min(1, 1600 / (img.width || 1600));
+      var scale = Math.min(1, 2600 / (img.width || 2600));
       var cv = document.createElement("canvas");
       cv.width = Math.round(img.width * scale); cv.height = Math.round(img.height * scale);
       cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
