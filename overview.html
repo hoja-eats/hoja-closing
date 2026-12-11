@@ -117,6 +117,11 @@ th:nth-child(2),td:nth-child(2){text-align:left}
     <p class="muted" id="daily-empty" style="display:none">這個區間沒有資料。</p>
   </div>
   <div class="card">
+  <div class="card">
+    <h3 style="margin-top:0">Petty Cash 零用金餘額 <span class="muted">（低於 $100 會自動寄信通知）</span></h3>
+    <div id="petty-strip">—</div>
+    <div id="petty-recent" style="margin-top:8px"></div>
+  </div>
     <h3 style="margin-top:0">週彙總 — 現金總結算 <span class="muted">（每週 Envelope 合計；應存入＝總結算 − 現金小費）</span></h3>
     <div style="overflow-x:auto"><table>
       <thead><tr><th>店別</th><th>週</th><th>天數</th><th>現金總結算</th><th>應存入銀行</th><th>現金支出</th><th>Card Tips</th><th>食材採購</th><th>人事成本</th><th>人事%</th></tr></thead>
@@ -194,6 +199,7 @@ function loadData(){
       allOpenings = j.openings ? j.openings : [];
       allLabor = j.labor ? j.labor : [];
       allFood = j.food ? j.food : [];
+      allPetty = j.petty ? j.petty : { balances: {}, entries: [] };
       $("load-note").textContent = "資料來源：Google 試算表，共 " + allRecords.length + " 筆結帳紀錄。";
       render();
     } else {
@@ -338,7 +344,28 @@ function renderPrime(){
     return '<span class="lh-chip">' + s + ' <b>' + pv.toFixed(1) + '%</b>（人事 ' + (p.labor / p.net * 100).toFixed(1) + ' ＋ 食材 ' + (p.food / p.net * 100).toFixed(1) + '）</span>';
   }).join("");
 }
+
+var allPetty = { balances: {}, entries: [] };
+function renderPettyStrip(){
+  var el = $("petty-strip"); if (!el) return;
+  var bals = (allPetty && allPetty.balances) || {};
+  var stores = ["一店", "二店", "三店"].filter(function(s){ return bals[s] !== undefined; });
+  if (!stores.length){ el.innerHTML = '<span class="muted">尚無零用金紀錄</span>'; }
+  else {
+    el.innerHTML = stores.map(function(s){
+      var b = bals[s];
+      return '<span style="display:inline-block;margin:2px 8px 2px 0;padding:6px 14px;border-radius:999px;border:1.5px solid ' + (b < 100 ? "#b91c1c" : "#ddd") + ';font-weight:700;font-size:16px;color:' + (b < 100 ? "#b91c1c" : "inherit") + '">' + s + " " + money(b) + (b < 100 ? " ⚠️" : "") + "</span>";
+    }).join("");
+  }
+  var rec = $("petty-recent"); if (!rec) return;
+  var rows = ((allPetty && allPetty.entries) || []).slice(-8).reverse();
+  rec.innerHTML = rows.length ? '<table><thead><tr><th>店別</th><th>日期</th><th>類型</th><th>金額</th><th>備註</th><th>經手</th></tr></thead><tbody>' +
+    rows.map(function(en){
+      return "<tr><td>" + en.store + "</td><td>" + en.date + "</td><td>" + en.kind + "</td><td>" + (en.kind === "收入" ? "+" : "−") + money(en.amount) + "</td><td>" + String(en.note || "").replace(/&/g,"&amp;").replace(/</g,"&lt;") + "</td><td>" + String(en.by || "").replace(/&/g,"&amp;").replace(/</g,"&lt;") + "</td></tr>";
+    }).join("") + "</tbody></table>" : "";
+}
 function render(){
+  renderPettyStrip();
   renderPrime();
   var rows = filteredRows();
   var net = sum(rows,"netSales"), dine = sum(rows,"dineIn"), take = sum(rows,"takeout"),

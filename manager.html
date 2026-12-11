@@ -370,6 +370,28 @@
         <div class="hint" id="drink-check"></div>
       </div>
 
+      <div class="card" id="petty-card">
+        <h2><span data-i18n="pettyTitle">🧾 Petty Cash 零用金</span><span class="en">Petty Cash</span></h2>
+        <div class="hint" data-i18n="pettyHint2">非營業的現金收支（買東西、雜支、補零用金）記在這裡，不要從收銀機拿錢。餘額低於 $100，系統會自動通知 Erica。</div>
+        <div class="rowline total"><span class="k"><span data-i18n="pettyBal">目前餘額</span> <small id="petty-store-name"></small></span><span class="v" id="petty-balance">—</span></div>
+        <div class="flag" id="petty-low-flag"></div>
+        <div id="petty-admin-balances" style="margin:4px 0"></div>
+        <label class="lbl" data-i18n="pettyStore" id="petty-store-lbl" style="display:none">店別</label>
+        <select id="petty-store" style="display:none" onchange="renderPetty()"></select>
+        <label class="lbl" data-i18n="pettyDate">日期</label>
+        <input type="date" id="petty-date">
+        <label class="lbl" data-i18n="pettyKind">類型</label>
+        <select id="petty-kind"><option value="支出" data-i18n="pettyKindOut">支出</option><option value="收入" data-i18n="pettyKindIn">收入（補充）</option></select>
+        <label class="lbl" data-i18n="pettyAmt">金額</label>
+        <div class="money"><input type="number" step="0.01" inputmode="decimal" id="petty-amount" placeholder="0.00"></div>
+        <label class="lbl" data-i18n="pettyNote">備註</label>
+        <input type="text" id="petty-note" data-i18n-ph="pettyNotePh" placeholder="例：買清潔用品">
+        <button class="btn" id="petty-add-btn" onclick="addPetty()" data-i18n="pettyAdd" style="margin-top:10px">記一筆</button>
+        <div class="flag" id="petty-flag"></div>
+        <h3 style="margin:16px 0 6px" data-i18n="pettyRecent">最近紀錄</h3>
+        <div class="scrollx"><table class="dt" id="tbl-petty"></table></div>
+      </div>
+
       <div class="card">
         <h2 data-i18n="exportTitle">⬇️ 匯出</h2>
         <button class="btn ghost" onclick="exportWeekly()" data-i18n="btnExpWeekly">匯出週表 CSV（日期／Cash／Credit／Other）</button>
@@ -554,7 +576,7 @@ var I18N = {
   daysTitle:{zh:"📋 每日明細",en:"📋 Daily Details"},
   weeksTitle:{zh:"🗓 週結算（週日–週六）",en:"🗓 Weekly Settlement (Sun–Sat)"},
   weeksHint:{zh:"「現金總結算」＝當週每日 Envelope Cash 合計（袋中現金總額）。實際存入銀行＝現金總結算 − 該週現金小費（現金小費留在店裡發放），金額見下方「每週應存入現金與小費」表；週「領出給店長」金額可對照銀行每週提領的小費金額。",en:"“Cash Settlement” = the week's total Envelope Cash (all cash in the envelopes). The amount actually deposited = Cash Settlement − the week's cash tips (cash tips stay at the store for payout) — see the Deposit & Tips table below. The weekly “To Manager” amount can be compared with the weekly tips withdrawal from the bank."},
-  exportTitle:{zh:"⬇️ 匯出",en:"⬇️ Export"},
+  pettyTitle:{zh:"🧾 Petty Cash 零用金",en:"🧾 Petty Cash"}, pettyHint2:{zh:"非營業的現金收支（買東西、雜支、補零用金）記在這裡，不要從收銀機拿錢。餘額低於 $100，系統會自動通知 Erica。",en:"Record non-operating cash here (purchases, misc., top-ups) — never take cash from the till. Erica is notified automatically when the balance drops below $100."}, pettyBal:{zh:"目前餘額",en:"Balance"}, pettyLow:{zh:"⚠️ 餘額低於 $100，請通知總公司補充",en:"⚠️ Below $100 — please ask head office to top up"}, pettyStore:{zh:"店別",en:"Store"}, pettyDate:{zh:"日期",en:"Date"}, pettyKind:{zh:"類型",en:"Type"}, pettyKindOut:{zh:"支出",en:"Expense"}, pettyKindIn:{zh:"收入（補充）",en:"Income (top-up)"}, pettyAmt:{zh:"金額",en:"Amount"}, pettyNote:{zh:"備註",en:"Note"}, pettyNotePh:{zh:"例：買清潔用品",en:"e.g. cleaning supplies"}, pettyAdd:{zh:"記一筆",en:"Add entry"}, pettySaving:{zh:"儲存中…",en:"Saving…"}, pettyAdded:{zh:"已記錄 ✓",en:"Saved ✓"}, pettyAddFail:{zh:"記錄失敗，請重試",en:"Save failed, please retry"}, pettyBadAmt:{zh:"請輸入正確金額",en:"Please enter a valid amount"}, pettyRecent:{zh:"最近紀錄",en:"Recent entries"}, pettyBy:{zh:"經手",en:"By"}, pettyEmpty:{zh:"尚無紀錄",en:"No entries yet"}, exportTitle:{zh:"⬇️ 匯出",en:"⬇️ Export"},
   btnExpWeekly:{zh:"匯出週表 CSV（日期／Cash／Credit／Other）",en:"Export weekly CSV (Date / Cash / Credit / Other)"},
   depTitle:{zh:"💰 每週應存入現金與小費（週日–週六）",en:"💰 Weekly Cash to Deposit & Tips (Sun–Sat)"},
   depHint:{zh:"「袋中現金」＝當週每日 Envelope 合計；「應存入銀行」＝袋中現金 − 現金小費（現金小費留在店裡直接發放，不存入銀行）。「領出給店長」＝總公司從戶頭領出交給店長的淨額＝小費合計的 95%（主管 10%＋員工 85%）−現金小費。",en:"\"Cash to Deposit\" = the week's Envelope total minus cash tips (cash tips stay at the store for payout, not deposited). \"To Manager\" = the net amount head office withdraws from the account and hands to the manager = 95% of total tips (Manager 10% + Staff 85%) minus cash tips; cash tips stay at the store and are paid out directly there."},
@@ -1319,6 +1341,69 @@ function setRange(d){
   renderAdmin();
 }
 function admCustomChange(){ if (rangeDays === "c") renderAdmin(); }
+
+/* ---------- Petty Cash 零用金（後端 v3.23） ---------- */
+var allPetty = { balances: {}, entries: [] };
+function pettyFlag(msg, cls){
+  var f = $("petty-flag"); if (!f) return;
+  f.className = "flag" + (cls ? " " + cls : ""); f.textContent = msg || "";
+}
+function pettyStore(){
+  var sel = $("petty-store");
+  if (sel && sel.style.display !== "none" && sel.value) return sel.value;
+  var keys = Object.keys((allPetty && allPetty.balances) || {});
+  if (keys.length === 1) return keys[0];
+  return cfg.store;
+}
+function renderPetty(){
+  var card = $("petty-card"); if (!card) return;
+  var bals = (allPetty && allPetty.balances) || {};
+  var stores = Object.keys(bals);
+  var sel = $("petty-store"), lbl = $("petty-store-lbl");
+  if (stores.length > 1){
+    if (sel.options.length !== stores.length){
+      sel.innerHTML = stores.map(function(s){ return '<option value="' + esc(s) + '">' + esc(storeName(s)) + "</option>"; }).join("");
+    }
+    sel.style.display = ""; if (lbl) lbl.style.display = "";
+  } else { sel.style.display = "none"; if (lbl) lbl.style.display = "none"; }
+  var st = pettyStore();
+  $("petty-store-name").textContent = st ? storeName(st) : "";
+  var bal = bals[st];
+  $("petty-balance").textContent = (bal === undefined) ? "—" : money(bal);
+  var lf = $("petty-low-flag");
+  if (bal !== undefined && bal < 100){ lf.className = "flag warn"; lf.textContent = t("pettyLow"); }
+  else { lf.className = "flag"; lf.textContent = ""; }
+  if (stores.length > 1){
+    $("petty-admin-balances").innerHTML = stores.map(function(s){
+      var b = bals[s];
+      return '<span style="display:inline-block;margin:2px 6px 2px 0;padding:3px 10px;border-radius:999px;border:1.5px solid ' + (b < 100 ? "#b91c1c" : "var(--line)") + ';font-weight:700;color:' + (b < 100 ? "#b91c1c" : "inherit") + '">' + esc(storeName(s)) + " " + money(b) + "</span>";
+    }).join("");
+  } else $("petty-admin-balances").innerHTML = "";
+  var rows = ((allPetty && allPetty.entries) || []).filter(function(en){ return en.store === st; }).slice(-15).reverse();
+  var th = "<tr><th>" + t("pettyDate") + "</th><th>" + t("pettyKind") + "</th><th>" + t("pettyAmt") + "</th><th>" + t("pettyNote") + "</th><th>" + t("pettyBy") + "</th></tr>";
+  var tb = rows.map(function(en){
+    return "<tr><td>" + esc(en.date) + "</td><td>" + esc(en.kind) + "</td><td>" + (en.kind === "收入" ? "+" : "−") + money(en.amount) + "</td><td>" + esc(en.note || "") + "</td><td>" + esc(en.by || "") + "</td></tr>";
+  }).join("");
+  $("tbl-petty").innerHTML = th + (tb || '<tr><td colspan="5" class="muted">' + t("pettyEmpty") + "</td></tr>");
+  var d = $("petty-date"); if (d && !d.value) d.value = torontoTodayStr();
+}
+function addPetty(){
+  var amt = parseFloat($("petty-amount").value);
+  if (!(amt > 0)){ pettyFlag(t("pettyBadAmt"), "bad"); return; }
+  var rec = { type: "petty_add", pin: cfg.pin, store: pettyStore(),
+              date: $("petty-date").value || torontoTodayStr(),
+              kind: $("petty-kind").value, amount: Math.round(amt * 100) / 100,
+              note: $("petty-note").value.trim(), by: "" };
+  var btn = $("petty-add-btn"); btn.disabled = true; pettyFlag(t("pettySaving"), "warn");
+  postRaw(rec).then(function(j){
+    btn.disabled = false;
+    if (!j || !j.ok){ pettyFlag(t("pettyAddFail"), "bad"); return; }
+    $("petty-amount").value = ""; $("petty-note").value = "";
+    pettyFlag(t("pettyAdded"), "ok");
+    if (j.low) toast(t("pettyLow"));
+    loadAdmin();
+  }).catch(function(){ btn.disabled = false; pettyFlag(t("pettyAddFail"), "bad"); });
+}
 function loadAdmin(){
   $("admin-note").textContent = t("adminLoading");
   if (cfg.endpoint){
@@ -1333,6 +1418,7 @@ function loadAdmin(){
         allDrinkTickets = j.drinktickets ? j.drinktickets : [];
         allDrinkRoster = j.drinkroster ? j.drinkroster : [];
         allFood = j.food ? j.food : [];
+        allPetty = j.petty ? j.petty : { balances: {}, entries: [] };
         renderAdmin();
         $("admin-note").textContent = t("adminSrcCloud", { store: storeName(cfg.store), n: allRecords.filter(ownStore).length });
       } else {
@@ -1370,6 +1456,7 @@ function payoutSumCell(rs){ var s = 0; rs.forEach(function(r){ s += claimsTotal(
 
 function ownStore(r){ return !r.store || r.store === cfg.store; }
 function renderAdmin(){
+  renderPetty();
   ["tbl-days","tbl-weeks"].forEach(function(id){ var tb = $(id); if (tb && tb.classList) tb.classList.toggle("no-ck", cfg.store !== "二店"); });
   var rows = allRecords.filter(inRange).filter(ownStore).slice().sort(function(a,b){ return a.date<b.date?-1:1; });
   var lrows = (allLabor || []).filter(ownStore).filter(inRange);
