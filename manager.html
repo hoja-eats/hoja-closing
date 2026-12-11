@@ -205,7 +205,10 @@
       <div class="hint" id="o-openinfo">由「開店點算」分頁帶入</div>
       <label class="lbl" data-i18n="openDiffLbl">開早金額差額（少錢填負數、多錢填正數；有開店點算時自動帶入）</label>
       <div class="money"><input type="number" step="0.01" inputmode="decimal" id="f-opendiff" placeholder="0.00"></div>
-      <div class="hint" data-i18n="pettyHint">非營業的現金收支（買東西、雜支）請走 petty cash，不要從收銀機拿錢；信封只放營業現金（現金銷售＋現金小費）。</div>
+      <label class="lbl" data-i18n="claimsLbl">請款 (+) ／現金入帳 (−)：從收銀機拿現金去買東西填正數，現金存入填負數</label>
+      <div class="claimrow"><div class="money"><input type="number" step="0.01" inputmode="decimal" id="f-c1" placeholder="0.00"></div><input type="text" id="f-c1n" placeholder="備註 1（例：Chefco (Bill)）" data-i18n-ph="phNote1"></div>
+      <div class="claimrow"><div class="money"><input type="number" step="0.01" inputmode="decimal" id="f-c2" placeholder="0.00"></div><input type="text" id="f-c2n" placeholder="備註 2" data-i18n-ph="phNote2"></div>
+      <div class="claimrow"><div class="money"><input type="number" step="0.01" inputmode="decimal" id="f-c3" placeholder="0.00"></div><input type="text" id="f-c3n" placeholder="備註 3" data-i18n-ph="phNote3"></div>
       <div style="margin-top:10px">
         <div class="rowline"><span class="k"><span data-i18n="actualCash">實際總現金</span> <small>Actual Cash</small></span><span class="v" id="o-actual">$0.00</span></div>
         <div class="rowline"><span class="k"><span data-i18n="floatLbl2">固定留底零用金</span> <small>Float</small></span><span class="v">$250.00</span></div>
@@ -372,7 +375,7 @@
 
       <div class="card" id="petty-card">
         <h2><span data-i18n="pettyTitle">🧾 Petty Cash 零用金</span><span class="en">Petty Cash</span></h2>
-        <div class="hint" data-i18n="pettyHint2">非營業的現金收支（買東西、雜支、補零用金）記在這裡，不要從收銀機拿錢。餘額低於 $100，系統會自動通知 Erica。</div>
+        <div class="hint" data-i18n="pettyHint2">這裡記的是獨立的零用金帳，和收銀機分開記。員工請款（從收銀機拿現金買東西）請填結帳表的「請款」欄，不要記在這裡。餘額低於 $100，系統會自動通知 Erica。</div>
         <div class="rowline total"><span class="k"><span data-i18n="pettyBal">目前餘額</span> <small id="petty-store-name"></small></span><span class="v" id="petty-balance">—</span></div>
         <div class="flag" id="petty-low-flag"></div>
         <div id="petty-admin-balances" style="margin:4px 0"></div>
@@ -534,7 +537,7 @@ var I18N = {
   openCashLbl:{zh:"開早現金金額",en:"Opening Cash"},
   openInfoDefault:{zh:"由「開店點算」分頁帶入",en:"Carried in from the Opening Count tab"},
   openDiffLbl:{zh:"開早金額差額（少錢填負數、多錢填正數；有開店點算時自動帶入）",en:"Opening difference (negative if short, positive if over; auto-filled when an opening count exists)"},
-  claimsLbl:{zh:"請款 (+) ／現金入帳 (−)：從收銀機拿現金去買東西填正數，現金存入填負數",en:"Cash out (+) / Cash in (−): cash taken from the till to buy something = positive; cash put into the till = negative"}, pettyHint:{zh:"非營業的現金收支（買東西、雜支）請走 petty cash，不要從收銀機拿錢；信封只放營業現金（現金銷售＋現金小費）。",en:"Non-operating cash (purchases, misc.) goes through petty cash — never take cash from the till. The envelope holds operating cash only (cash sales + cash tips)."},
+  claimsLbl:{zh:"請款 (+) ／現金入帳 (−)：從收銀機拿現金去買東西填正數，現金存入填負數",en:"Cash out (+) / Cash in (−): cash taken from the till to buy something = positive; cash put into the till = negative"}, pettyHint:{zh:"員工請款照舊填結帳表的「請款」欄（從收銀機出的現金）；petty cash 是另一包獨立的錢，不要混用。",en:"Employee cash claims go in the closing form's Claims field (cash from the till). Petty cash is a separate pot — do not mix the two."},
   phNote1:{zh:"備註 1（例：Chefco (Bill)）",en:"Note 1 (e.g. Chefco (Bill))"},
   phNote2:{zh:"備註 2",en:"Note 2"},
   phNote3:{zh:"備註 3",en:"Note 3"},
@@ -576,7 +579,7 @@ var I18N = {
   daysTitle:{zh:"📋 每日明細",en:"📋 Daily Details"},
   weeksTitle:{zh:"🗓 週結算（週日–週六）",en:"🗓 Weekly Settlement (Sun–Sat)"},
   weeksHint:{zh:"「現金總結算」＝當週每日 Envelope Cash 合計（袋中現金總額）。實際存入銀行＝現金總結算 − 該週現金小費（現金小費留在店裡發放），金額見下方「每週應存入現金與小費」表；週「領出給店長」金額可對照銀行每週提領的小費金額。",en:"“Cash Settlement” = the week's total Envelope Cash (all cash in the envelopes). The amount actually deposited = Cash Settlement − the week's cash tips (cash tips stay at the store for payout) — see the Deposit & Tips table below. The weekly “To Manager” amount can be compared with the weekly tips withdrawal from the bank."},
-  pettyTitle:{zh:"🧾 Petty Cash 零用金",en:"🧾 Petty Cash"}, pettyHint2:{zh:"非營業的現金收支（買東西、雜支、補零用金）記在這裡，不要從收銀機拿錢。餘額低於 $100，系統會自動通知 Erica。",en:"Record non-operating cash here (purchases, misc., top-ups) — never take cash from the till. Erica is notified automatically when the balance drops below $100."}, pettyBal:{zh:"目前餘額",en:"Balance"}, pettyLow:{zh:"⚠️ 餘額低於 $100，請通知總公司補充",en:"⚠️ Below $100 — please ask head office to top up"}, pettyStore:{zh:"店別",en:"Store"}, pettyDate:{zh:"日期",en:"Date"}, pettyKind:{zh:"類型",en:"Type"}, pettyKindOut:{zh:"支出",en:"Expense"}, pettyKindIn:{zh:"收入（補充）",en:"Income (top-up)"}, pettyAmt:{zh:"金額",en:"Amount"}, pettyNote:{zh:"備註",en:"Note"}, pettyNotePh:{zh:"例：買清潔用品",en:"e.g. cleaning supplies"}, pettyAdd:{zh:"記一筆",en:"Add entry"}, pettySaving:{zh:"儲存中…",en:"Saving…"}, pettyAdded:{zh:"已記錄 ✓",en:"Saved ✓"}, pettyAddFail:{zh:"記錄失敗，請重試",en:"Save failed, please retry"}, pettyBadAmt:{zh:"請輸入正確金額",en:"Please enter a valid amount"}, pettyRecent:{zh:"最近紀錄",en:"Recent entries"}, pettyBy:{zh:"經手",en:"By"}, pettyEmpty:{zh:"尚無紀錄",en:"No entries yet"}, exportTitle:{zh:"⬇️ 匯出",en:"⬇️ Export"},
+  pettyTitle:{zh:"🧾 Petty Cash 零用金",en:"🧾 Petty Cash"}, pettyHint2:{zh:"這裡記的是獨立的零用金帳，和收銀機分開記。員工請款（從收銀機拿現金買東西）請填結帳表的「請款」欄，不要記在這裡。餘額低於 $100，系統會自動通知 Erica。",en:"This is a separate petty-cash ledger, apart from the till. Employee cash claims (cash taken from the till for purchases) belong in the closing form's Claims field, not here. Erica is notified automatically when the balance drops below $100."}, pettyBal:{zh:"目前餘額",en:"Balance"}, pettyLow:{zh:"⚠️ 餘額低於 $100，請通知總公司補充",en:"⚠️ Below $100 — please ask head office to top up"}, pettyStore:{zh:"店別",en:"Store"}, pettyDate:{zh:"日期",en:"Date"}, pettyKind:{zh:"類型",en:"Type"}, pettyKindOut:{zh:"支出",en:"Expense"}, pettyKindIn:{zh:"收入（補充）",en:"Income (top-up)"}, pettyAmt:{zh:"金額",en:"Amount"}, pettyNote:{zh:"備註",en:"Note"}, pettyNotePh:{zh:"例：買清潔用品",en:"e.g. cleaning supplies"}, pettyAdd:{zh:"記一筆",en:"Add entry"}, pettySaving:{zh:"儲存中…",en:"Saving…"}, pettyAdded:{zh:"已記錄 ✓",en:"Saved ✓"}, pettyAddFail:{zh:"記錄失敗，請重試",en:"Save failed, please retry"}, pettyBadAmt:{zh:"請輸入正確金額",en:"Please enter a valid amount"}, pettyRecent:{zh:"最近紀錄",en:"Recent entries"}, pettyBy:{zh:"經手",en:"By"}, pettyEmpty:{zh:"尚無紀錄",en:"No entries yet"}, exportTitle:{zh:"⬇️ 匯出",en:"⬇️ Export"},
   btnExpWeekly:{zh:"匯出週表 CSV（日期／Cash／Credit／Other）",en:"Export weekly CSV (Date / Cash / Credit / Other)"},
   depTitle:{zh:"💰 每週應存入現金與小費（週日–週六）",en:"💰 Weekly Cash to Deposit & Tips (Sun–Sat)"},
   depHint:{zh:"「袋中現金」＝當週每日 Envelope 合計；「應存入銀行」＝袋中現金 − 現金小費（現金小費留在店裡直接發放，不存入銀行）。金額已四捨五入至最近的 $0.05（配合現金面額），與實際存入金額一致。「領出給店長」＝總公司從戶頭領出交給店長的淨額＝小費合計的 95%（主管 10%＋員工 85%）−現金小費。",en:"\"Cash to Deposit\" = the week's Envelope total minus cash tips (cash tips stay at the store for payout, not deposited). \"To Manager\" = the net amount head office withdraws from the account and hands to the manager = 95% of total tips (Manager 10% + Staff 85%) minus cash tips; cash tips stay at the store and are paid out directly there."},
@@ -864,7 +867,7 @@ function calc(){
   var ecounts = {}; var etotal = 0;
   DENOMS.forEach(function(d, i){ var c = num("ed-"+i); ecounts[d] = c; etotal += d * c; var ea = $("ea-"+i); if (ea) ea.textContent = money(d*c); });
   etotal = round2(etotal);
-  var actual = round2(till + num("f-opendiff"));
+  var actual = round2(till + num("f-opendiff") + num("f-c1") + num("f-c2") + num("f-c3"));
   var envelope = round2(till - FLOAT_AMT);
   var closing = round2(till - envelope);
   var cashTips = round2(actual - FLOAT_AMT - num("f-cashsales"));
@@ -940,7 +943,9 @@ function collectRecord(){
     counts: c.counts,
     tillTotal: c.till,
     openDiff: num("f-opendiff"),
-    claims: [],
+    claims: [ {amt:num("f-c1"), note:$("f-c1n").value.trim()},
+              {amt:num("f-c2"), note:$("f-c2n").value.trim()},
+              {amt:num("f-c3"), note:$("f-c3n").value.trim()} ],
     actualCash: c.actual,
     floatAmt: FLOAT_AMT,
     envelope: c.envelope,
@@ -1180,6 +1185,11 @@ function fillEntryForm(rec){
   DENOMS.forEach(function(d, i){ setVal("fd-"+i, rec.floatCounts ? (rec.floatCounts[d] || "") : ""); });
   DENOMS.forEach(function(d, i){ setVal("ed-"+i, rec.envCounts ? (rec.envCounts[d] || "") : ""); });
   setVal("f-opendiff", rec.openDiff || "");
+  var cl = rec.claims || [];
+  for (var k = 0; k < 3; k++){
+    setVal("f-c"+(k+1), cl[k] ? (cl[k].amt || "") : "");
+    setVal("f-c"+(k+1)+"n", cl[k] ? (cl[k].note || "") : "");
+  }
   setVal("f-cashsales", rec.cashSales || "");
   setVal("f-cardtips", rec.cardTips || "");
   setVal("f-netsales", rec.netSales || "");
@@ -1194,8 +1204,8 @@ function clearEntryForm(){
   DENOMS.forEach(function(d, i){ setVal("dn-"+i, ""); });
   DENOMS.forEach(function(d, i){ setVal("fd-"+i, ""); });
   DENOMS.forEach(function(d, i){ setVal("ed-"+i, ""); });
-  ["f-opendiff","f-cashsales","f-cardtips","f-netsales","f-takeout","f-ck","f-cardsales"].forEach(function(id){ setVal(id, ""); });
-  ["f-notes"].forEach(function(id){ setVal(id, ""); });
+  ["f-opendiff","f-c1","f-c2","f-c3","f-cashsales","f-cardtips","f-netsales","f-takeout","f-ck","f-cardsales"].forEach(function(id){ setVal(id, ""); });
+  ["f-c1n","f-c2n","f-c3n","f-notes"].forEach(function(id){ setVal(id, ""); });
   zPhotoName = ""; zScanned = false;
   ["f-netsales","f-cashsales","f-cardsales","f-cardtips","f-takeout","f-ck"].forEach(function(id){ var el = $(id); if (el) el.classList.remove("scanned"); });
   var zs = $("zscan-status"); if (zs){ zs.textContent = ""; zs.style.display = "none"; }
@@ -2119,7 +2129,7 @@ buildDenoms();
 buildFloatDenoms();
 buildEnvDenoms();
 $("f-date").value = todayStr();
-["f-opendiff","f-cashsales","f-cardtips","f-netsales","f-takeout","f-ck","f-cardsales"].forEach(function(id){
+["f-opendiff","f-c1","f-c2","f-c3","f-cashsales","f-cardtips","f-netsales","f-takeout","f-ck","f-cardsales"].forEach(function(id){
   $(id).addEventListener("input", recalc);
 });
 $("f-date").addEventListener("change", function(){ loadEntryForDate(); });
