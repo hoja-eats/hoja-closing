@@ -700,6 +700,7 @@ var I18N = {
   envCountTotalLbl:{zh:"點算合計",en:"Counted Total"},
   envCountLbl:{zh:"Envelope 點算",en:"Envelope Count"},
   envOk:{zh:"✓ Envelope 點算相符",en:"✓ Envelope count matches"},
+  envRound:{zh:"✓ Envelope 點算相符（差 {amt} 為 rounding 差異，免追）",en:"✓ Envelope count matches (the {amt} difference is rounding — no follow-up needed)"},
   envShort:{zh:"點算少 {amt}（與 Envelope Cash 不符）",en:"Counted {amt} less than Envelope Cash"},
   envOver:{zh:"點算多 {amt}（與 Envelope Cash 不符）",en:"Counted {amt} more than Envelope Cash"},
   submittedNote:{zh:"✓ 已送出 {date} 的收店報表（袋中現金 {env}、Total Tips {tips}）。",en:"✓ Closing report for {date} submitted (Envelope Cash {env}, Total Tips {tips})."},
@@ -906,10 +907,12 @@ function recalc(){
   $("o-envcount").textContent = money(c.envTotal);
   $("o-envtarget").textContent = money(c.envelope);
   var ediff = round2(c.envTotal - c.envelope);
-  $("s-env").textContent = c.envTotal === 0 ? "—" : money(c.envTotal) + (ediff === 0 ? " ✓" : " (" + (ediff > 0 ? "+" : "−") + money(Math.abs(ediff)) + ")");
+  var eBand = Math.abs(ediff) <= 0.05; /* 2026-12-11 Erica 裁決：現金小費精確到分、實點為 $0.05 倍數，差 ≤$0.05 屬 rounding 差異，認列不追 */
+  $("s-env").textContent = c.envTotal === 0 ? "—" : money(c.envTotal) + (eBand ? " ✓" : " (" + (ediff > 0 ? "+" : "−") + money(Math.abs(ediff)) + ")");
   var ef = $("env-flag");
   if (c.envTotal === 0){ ef.className = "flag"; ef.textContent = ""; }
   else if (ediff === 0){ ef.className = "flag ok"; ef.textContent = t("envOk"); }
+  else if (eBand){ ef.className = "flag ok"; ef.textContent = t("envRound", { amt: money(Math.abs(ediff)) }); }
   else if (ediff < 0){ ef.className = "flag warn"; ef.textContent = t("envShort", { amt: money(-ediff) }); }
   else { ef.className = "flag warn"; ef.textContent = t("envOver", { amt: money(ediff) }); }
   var ff = $("float-flag");
