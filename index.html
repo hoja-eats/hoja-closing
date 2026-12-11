@@ -65,7 +65,8 @@
   .money{position:relative;}
   .money::before{content:"$"; position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--muted); font-size:15px;}
   .money input{padding-left:26px; text-align:right; font-variant-numeric:tabular-nums;}
-  .claimrow{display:grid; grid-template-columns:110px 1fr; gap:8px; margin-top:8px;}
+  .claimrow{display:grid; grid-template-columns:96px 86px 1fr; gap:6px; margin-top:8px;}
+  .claimrow select{padding:10px 6px; border:1px solid var(--border,#ccc); border-radius:8px; background:var(--hatch-widget-surface,#fff); font-size:14px;}
   .claimrow .money input{padding-left:22px;}
   .flag{display:none; border-radius:10px; padding:9px 12px; font-size:14px; margin-top:10px;}
   input.scanned{background:#fff3b0 !important;}
@@ -203,10 +204,10 @@
       <div class="hint" id="o-openinfo">由「開店點算」分頁帶入</div>
       <label class="lbl" data-i18n="openDiffLbl">開早金額差額（少錢填負數、多錢填正數；有開店點算時自動帶入）</label>
       <div class="money"><input type="number" step="0.01" inputmode="decimal" id="f-opendiff" placeholder="0.00"></div>
-      <label class="lbl" data-i18n="claimsLbl">請款 (+) ／現金入帳 (−)：從收銀機拿現金去買東西填正數，現金存入填負數</label>
-      <div class="claimrow"><div class="money"><input type="number" step="0.01" inputmode="decimal" id="f-c1" placeholder="0.00"></div><input type="text" id="f-c1n" placeholder="備註 1（例：Chefco (Bill)）" data-i18n-ph="phNote1"></div>
-      <div class="claimrow"><div class="money"><input type="number" step="0.01" inputmode="decimal" id="f-c2" placeholder="0.00"></div><input type="text" id="f-c2n" placeholder="備註 2" data-i18n-ph="phNote2"></div>
-      <div class="claimrow"><div class="money"><input type="number" step="0.01" inputmode="decimal" id="f-c3" placeholder="0.00"></div><input type="text" id="f-c3n" placeholder="備註 3" data-i18n-ph="phNote3"></div>
+      <label class="lbl" data-i18n="claimsLbl">請款／現金入帳：選方向、金額填正數（請款＝從收銀機拿現金出去買東西或還墊款；入帳＝現金放回收銀機）</label>
+      <div class="claimrow"><div class="money"><input type="number" step="0.01" min="0" inputmode="decimal" id="f-c1" placeholder="0.00"></div><select id="f-c1s" class="claimsign"><option value="1" data-i18n="claimOut">＋ 請款</option><option value="-1" data-i18n="claimIn">－ 入帳</option></select><input type="text" id="f-c1n" placeholder="備註 1（例：Chefco (Bill)）" data-i18n-ph="phNote1"></div>
+      <div class="claimrow"><div class="money"><input type="number" step="0.01" min="0" inputmode="decimal" id="f-c2" placeholder="0.00"></div><select id="f-c2s" class="claimsign"><option value="1" data-i18n="claimOut">＋ 請款</option><option value="-1" data-i18n="claimIn">－ 入帳</option></select><input type="text" id="f-c2n" placeholder="備註 2" data-i18n-ph="phNote2"></div>
+      <div class="claimrow"><div class="money"><input type="number" step="0.01" min="0" inputmode="decimal" id="f-c3" placeholder="0.00"></div><select id="f-c3s" class="claimsign"><option value="1" data-i18n="claimOut">＋ 請款</option><option value="-1" data-i18n="claimIn">－ 入帳</option></select><input type="text" id="f-c3n" placeholder="備註 3" data-i18n-ph="phNote3"></div>
       <div style="margin-top:10px">
         <div class="rowline"><span class="k"><span data-i18n="actualCash">實際總現金</span> <small>Actual Cash</small></span><span class="v" id="o-actual">$0.00</span></div>
         <div class="rowline"><span class="k"><span data-i18n="floatLbl2">固定留底零用金</span> <small>Float</small></span><span class="v">$250.00</span></div>
@@ -527,7 +528,7 @@ var I18N = {
   openCashLbl:{zh:"開早現金金額",en:"Opening Cash"},
   openInfoDefault:{zh:"由「開店點算」分頁帶入",en:"Carried in from the Opening Count tab"},
   openDiffLbl:{zh:"開早金額差額（少錢填負數、多錢填正數；有開店點算時自動帶入）",en:"Opening difference (negative if short, positive if over; auto-filled when an opening count exists)"},
-  claimsLbl:{zh:"請款 (+) ／現金入帳 (−)：從收銀機拿現金去買東西填正數，現金存入填負數",en:"Cash out (+) / Cash in (−): cash taken from the till to buy something = positive; cash put into the till = negative"}, pettyHint:{zh:"員工請款照舊填結帳表的「請款」欄（從收銀機出的現金）；petty cash 是另一包獨立的錢，不要混用。",en:"Employee cash claims go in the closing form's Claims field (cash from the till). Petty cash is a separate pot — do not mix the two."},
+  claimsLbl:{zh:"請款／現金入帳：選方向、金額填正數（請款＝從收銀機拿現金出去買東西或還墊款；入帳＝現金放回收銀機）",en:"Claims / Cash in: pick a direction and enter a positive amount (Claim = cash taken out of the till for purchases or reimbursements; Cash in = cash put back into the till)", claimOut:{zh:"＋ 請款",en:"+ Claim"}, claimIn:{zh:"－ 入帳",en:"- Cash in"}}, pettyHint:{zh:"員工請款照舊填結帳表的「請款」欄（從收銀機出的現金）；petty cash 是另一包獨立的錢，不要混用。",en:"Employee cash claims go in the closing form's Claims field (cash from the till). Petty cash is a separate pot — do not mix the two."},
   phNote1:{zh:"備註 1（例：Chefco (Bill)）",en:"Note 1 (e.g. Chefco (Bill))"},
   phNote2:{zh:"備註 2",en:"Note 2"},
   phNote3:{zh:"備註 3",en:"Note 3"},
@@ -847,6 +848,7 @@ function buildEnvDenoms(){
 function countsObj(){
   var o = {}; DENOMS.forEach(function(d, i){ o[d] = num("dn-"+i); }); return o;
 }
+function claimAmt(k){ var v = num("f-c"+k); var sel = $("f-c"+k+"s"); var sign = sel ? parseFloat(sel.value) : 1; return round2(v * (sign < 0 ? -1 : 1)); }
 function calc(){
   var counts = countsObj(); var till = 0;
   DENOMS.forEach(function(d, i){ till += d * counts[d]; $("da-"+i).textContent = money(d*counts[d]); });
@@ -857,7 +859,7 @@ function calc(){
   var ecounts = {}; var etotal = 0;
   DENOMS.forEach(function(d, i){ var c = num("ed-"+i); ecounts[d] = c; etotal += d * c; var ea = $("ea-"+i); if (ea) ea.textContent = money(d*c); });
   etotal = round2(etotal);
-  var actual = round2(till + num("f-opendiff") + num("f-c1") + num("f-c2") + num("f-c3"));
+  var actual = round2(till + num("f-opendiff") + claimAmt(1) + claimAmt(2) + claimAmt(3));
   var envelope = round2(till - FLOAT_AMT);
   var closing = round2(till - envelope);
   var cashTips = round2(actual - FLOAT_AMT - num("f-cashsales"));
@@ -933,9 +935,9 @@ function collectRecord(){
     counts: c.counts,
     tillTotal: c.till,
     openDiff: num("f-opendiff"),
-    claims: [ {amt:num("f-c1"), note:$("f-c1n").value.trim()},
-              {amt:num("f-c2"), note:$("f-c2n").value.trim()},
-              {amt:num("f-c3"), note:$("f-c3n").value.trim()} ],
+    claims: [ {amt:claimAmt(1), note:$("f-c1n").value.trim()},
+              {amt:claimAmt(2), note:$("f-c2n").value.trim()},
+              {amt:claimAmt(3), note:$("f-c3n").value.trim()} ],
     actualCash: c.actual,
     floatAmt: FLOAT_AMT,
     envelope: c.envelope,
@@ -1177,7 +1179,9 @@ function fillEntryForm(rec){
   setVal("f-opendiff", rec.openDiff || "");
   var cl = rec.claims || [];
   for (var k = 0; k < 3; k++){
-    setVal("f-c"+(k+1), cl[k] ? (cl[k].amt || "") : "");
+    var ca = cl[k] ? (parseFloat(cl[k].amt) || 0) : 0;
+    setVal("f-c"+(k+1), ca ? Math.abs(ca) : "");
+    setVal("f-c"+(k+1)+"s", ca < 0 ? "-1" : "1");
     setVal("f-c"+(k+1)+"n", cl[k] ? (cl[k].note || "") : "");
   }
   setVal("f-cashsales", rec.cashSales || "");
@@ -1194,8 +1198,10 @@ function clearEntryForm(){
   DENOMS.forEach(function(d, i){ setVal("dn-"+i, ""); });
   DENOMS.forEach(function(d, i){ setVal("fd-"+i, ""); });
   DENOMS.forEach(function(d, i){ setVal("ed-"+i, ""); });
-  ["f-opendiff","f-c1","f-c2","f-c3","f-cashsales","f-cardtips","f-netsales","f-takeout","f-ck","f-cardsales"].forEach(function(id){ setVal(id, ""); });
+  ["f-opendiff","f-c1","f-c2","f-c3","f-cashsales","f-cardtips","f-netsales","f-takeout","f-ck","f-cardsales"].forEach(function(id){
+  ["f-c1s","f-c2s","f-c3s"].forEach(function(id){ var el = $(id); if (el) el.addEventListener("change", recalc); }); setVal(id, ""); });
   ["f-c1n","f-c2n","f-c3n","f-notes"].forEach(function(id){ setVal(id, ""); });
+  ["f-c1s","f-c2s","f-c3s"].forEach(function(id){ setVal(id, "1"); });
   zPhotoName = ""; zScanned = false;
   ["f-netsales","f-cashsales","f-cardsales","f-cardtips","f-takeout","f-ck"].forEach(function(id){ var el = $(id); if (el) el.classList.remove("scanned"); });
   var zs = $("zscan-status"); if (zs){ zs.textContent = ""; zs.style.display = "none"; }
