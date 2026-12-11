@@ -122,7 +122,7 @@ th:nth-child(2),td:nth-child(2){text-align:left}
     <div id="petty-strip">—</div>
     <div id="petty-recent" style="margin-top:8px"></div>
   </div>
-    <h3 style="margin-top:0">週彙總 — 現金總結算 <span class="muted">（每週 Envelope 合計；應存入＝總結算 − 現金小費）</span></h3>
+    <h3 style="margin-top:0">週彙總 — 現金總結算 <span class="muted">（每週 Envelope 合計；應存入＝總結算 − 現金小費，已四捨五入至最近的 $0.05）</span></h3>
     <div style="overflow-x:auto"><table>
       <thead><tr><th>店別</th><th>週</th><th>天數</th><th>現金總結算</th><th>應存入銀行</th><th>現金支出</th><th>Card Tips</th><th>食材採購</th><th>人事成本</th><th>人事%</th></tr></thead>
       <tbody id="weekly-body"></tbody>
@@ -148,6 +148,7 @@ var STORE_CLASS = { "一店":"s1", "二店":"s2", "三店":"s3" };
 function $(id){ return document.getElementById(id); }
 function money(n){ return "$" + (parseFloat(n)||0).toFixed(2); }
 function round2(n){ return Math.round((parseFloat(n)||0)*100)/100; }
+function round5(n){ return round2(Math.round((parseFloat(n)||0)/0.05)*0.05); }
 function sum(rows, k){ return round2(rows.reduce(function(a,r){ return a + (parseFloat(r[k])||0); }, 0)); }
 function claimsTotal(r){ var cl = (r && r.claims) || []; var s = 0; for (var i = 0; i < cl.length; i++){ s += parseFloat(cl[i] && cl[i].amt) || 0; } return round2(s); }
 function claimsTip(r){ var cl = (r && r.claims) || []; var parts = []; for (var i = 0; i < cl.length; i++){ var a = parseFloat(cl[i] && cl[i].amt) || 0; if (a !== 0) parts.push((((cl[i].note || "") + "").trim() || "—") + " " + money(a)); } return parts.join("；"); }
@@ -459,7 +460,7 @@ function render(){
     .sort(function(a,b){ return a.week < b.week ? -1 : (a.week > b.week ? 1 : (a.store < b.store ? -1 : 1)); });
   $("weekly-body").innerHTML = wlist.map(function(w){
     return '<tr><td><span class="store-tag ' + (STORE_CLASS[w.store]||"") + '">' + w.store + '</span></td>' +
-      '<td>' + w.week + ' 起</td><td>' + w.days + '</td><td><strong>' + money(w.env) + '</strong></td><td><strong>' + money(round2(w.env - (w.cash||0))) + '</strong></td><td>' + ((w.pay||0) !== 0 ? money(w.pay) : '—') + '</td><td>' + money(w.ctips) + '</td>' +
+      '<td>' + w.week + ' 起</td><td>' + w.days + '</td><td><strong>' + money(w.env) + '</strong></td><td><strong>' + money(round5(w.env - (w.cash||0))) + '</strong></td><td>' + ((w.pay||0) !== 0 ? money(w.pay) : '—') + '</td><td>' + money(w.ctips) + '</td>' +
       '<td>' + (w.food > 0 ? money(w.food) : "—") + '</td>' +
       '<td>' + (w.labor > 0 ? "<b>" + money(w.labor) + "</b>" : "—") + '</td><td>' + (w.labor > 0 && w.net > 0 ? '<span style="font-weight:700;color:' + ((w.labor / w.net * 100) >= 30 ? "#b91c1c" : ((w.labor / w.net * 100) >= 25 ? "#b45309" : "inherit")) + '">' + (w.labor / w.net * 100).toFixed(1) + '%</span>' : "—") + '</td></tr>';
   }).join("");
@@ -478,7 +479,7 @@ function exportCSV(){
   Object.keys(weeks).sort().forEach(function(k){
     var w = weeks[k];
     var end = new Date(w.week + "T12:00:00"); end.setDate(end.getDate() + 6);
-    lines.push([w.store, w.week, isoOf(end), w.days, w.env.toFixed(2), (w.cash||0).toFixed(2), round2(w.env - (w.cash||0)).toFixed(2)].join(","));
+    lines.push([w.store, w.week, isoOf(end), w.days, w.env.toFixed(2), (w.cash||0).toFixed(2), round5(w.env - (w.cash||0)).toFixed(2)].join(","));
   });
   var blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
   var a = document.createElement("a");
