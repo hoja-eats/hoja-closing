@@ -203,14 +203,11 @@
       <div class="hint" id="o-openinfo">由「開店點算」分頁帶入</div>
       <label class="lbl" data-i18n="openDiffLbl">開早金額差額（少錢填負數、多錢填正數；有開店點算時自動帶入）</label>
       <div class="money"><input type="number" step="0.01" inputmode="decimal" id="f-opendiff" placeholder="0.00"></div>
-      <label class="lbl" data-i18n="claimsLbl">請款 (+) ／現金入帳 (−)：從收銀機拿現金去買東西填正數，現金存入填負數</label>
-      <div class="claimrow"><div class="money"><input type="number" step="0.01" inputmode="decimal" id="f-c1" placeholder="0.00"></div><input type="text" id="f-c1n" placeholder="備註 1（例：Chefco (Bill)）" data-i18n-ph="phNote1"></div>
-      <div class="claimrow"><div class="money"><input type="number" step="0.01" inputmode="decimal" id="f-c2" placeholder="0.00"></div><input type="text" id="f-c2n" placeholder="備註 2" data-i18n-ph="phNote2"></div>
-      <div class="claimrow"><div class="money"><input type="number" step="0.01" inputmode="decimal" id="f-c3" placeholder="0.00"></div><input type="text" id="f-c3n" placeholder="備註 3" data-i18n-ph="phNote3"></div>
+      <div class="hint" data-i18n="pettyHint">非營業的現金收支（買東西、雜支）請走 petty cash，不要從收銀機拿錢；信封只放營業現金（現金銷售＋現金小費）。</div>
       <div style="margin-top:10px">
         <div class="rowline"><span class="k"><span data-i18n="actualCash">實際總現金</span> <small>Actual Cash</small></span><span class="v" id="o-actual">$0.00</span></div>
         <div class="rowline"><span class="k"><span data-i18n="floatLbl2">固定留底零用金</span> <small>Float</small></span><span class="v">$250.00</span></div>
-        <div class="rowline total"><span class="k"><span data-i18n="envelopeLbl">Envelope Cash</span> <small>袋中現金（存入銀行）</small></span><span class="v" id="o-envelope">$0.00</span></div>
+        <div class="rowline total"><span class="k"><span data-i18n="envelopeLbl">Envelope Cash</span> <small>袋中現金</small></span><span class="v" id="o-envelope">$0.00</span></div>
         <div class="rowline"><span class="k"><span data-i18n="closingLbl">Closing Till</span> <small>留底確認</small></span><span class="v" id="o-closing">$250.00</span></div>
       </div>
     </div>
@@ -266,7 +263,7 @@
 
     <div class="card">
       <h2><span data-i18n="summaryTitle">📌 今日摘要</span> <span class="en">Summary</span></h2>
-      <div class="lbl" style="margin-top:2px" data-i18n="sumEnvLbl">Envelope Cash（放進信封、要存入的錢）</div>
+      <div class="lbl" style="margin-top:2px" data-i18n="sumEnvLbl">Envelope Cash（放進信封的錢）</div>
       <div class="bignum" id="s-envelope">$0.00</div>
       <div class="rowline"><span class="k"><span data-i18n="closingLbl">Closing Till</span> <small>收銀機留底</small></span><span class="v" id="s-closing">$250.00</span></div>
       <div class="rowline"><span class="k"><span data-i18n="floatTotalLbl">留底點算</span> <small>Float Count</small></span><span class="v" id="s-float">—</span></div>
@@ -326,13 +323,13 @@
       <div class="card">
         <h2><span data-i18n="weeksTitle">🗓 週結算（週日–週六）</span><span class="en">Weekly</span></h2>
         <div class="scrollx"><table class="dt" id="tbl-weeks"></table></div>
-        <div class="hint" data-i18n="weeksHint">「現金總結算」＝當週每日 Envelope Cash 合計，是店長該週要整包存入戶頭的金額（之後可對照銀行 statement 的 deposit）。週 Card Tips 合計可對照銀行每週提領的 credit card tips 金額。</div>
+        <div class="hint" data-i18n="weeksHint">「現金總結算」＝當週每日 Envelope Cash 合計（袋中現金總額）。實際存入銀行＝現金總結算 − 該週現金小費（現金小費留在店裡發放），金額見下方「每週應存入現金與小費」表；週「領出給店長」金額可對照銀行每週提領的小費金額。</div>
       </div>
 
       <div class="card">
         <h2><span data-i18n="depTitle">💰 每週應存入現金與小費（週日–週六）</span><span class="en">Deposit &amp; Tips</span></h2>
         <div class="scrollx"><table class="dt" id="tbl-deposit"></table></div>
-        <div class="hint" data-i18n="depHint">「應存入現金」＝當週每日 Envelope 合計，整包存入戶頭。現金小費留在店裡直接發放；「領出給店長」＝總公司從戶頭領出交給店長的淨額＝小費合計的 95%（主管 10%＋員工 85%）−現金小費。</div>
+        <div class="hint" data-i18n="depHint">「袋中現金」＝當週每日 Envelope 合計；「應存入銀行」＝袋中現金 − 現金小費（現金小費留在店裡直接發放，不存入銀行）。「領出給店長」＝總公司從戶頭領出交給店長的淨額＝小費合計的 95%（主管 10%＋員工 85%）−現金小費。</div>
         <h2 style="margin-top:18px"><span data-i18n="empTitle">👥 員工時數對照</span><span class="en">Employee Hours</span></h2>
         <div class="row" style="margin:6px 0">
           <label class="hint"><span data-i18n="empWeekLbl">週別</span> <select id="emp-week" onchange="renderEmpHours()"></select></label>
@@ -505,7 +502,7 @@ var I18N = {
   openCashLbl:{zh:"開早現金金額",en:"Opening Cash"},
   openInfoDefault:{zh:"由「開店點算」分頁帶入",en:"Carried in from the Opening Count tab"},
   openDiffLbl:{zh:"開早金額差額（少錢填負數、多錢填正數；有開店點算時自動帶入）",en:"Opening difference (negative if short, positive if over; auto-filled when an opening count exists)"},
-  claimsLbl:{zh:"請款 (+) ／現金入帳 (−)：從收銀機拿現金去買東西填正數，現金存入填負數",en:"Cash out (+) / Cash in (−): cash taken from the till to buy something = positive; cash put into the till = negative"},
+  claimsLbl:{zh:"請款 (+) ／現金入帳 (−)：從收銀機拿現金去買東西填正數，現金存入填負數",en:"Cash out (+) / Cash in (−): cash taken from the till to buy something = positive; cash put into the till = negative"}, pettyHint:{zh:"非營業的現金收支（買東西、雜支）請走 petty cash，不要從收銀機拿錢；信封只放營業現金（現金銷售＋現金小費）。",en:"Non-operating cash (purchases, misc.) goes through petty cash — never take cash from the till. The envelope holds operating cash only (cash sales + cash tips)."},
   phNote1:{zh:"備註 1（例：Chefco (Bill)）",en:"Note 1 (e.g. Chefco (Bill))"},
   phNote2:{zh:"備註 2",en:"Note 2"},
   phNote3:{zh:"備註 3",en:"Note 3"},
@@ -530,7 +527,7 @@ var I18N = {
   dineInLbl:{zh:"Dine In Net Sales",en:"Dine In Net Sales"},
   tipsPctLbl:{zh:"Tips %",en:"Tips %"},
   summaryTitle:{zh:"📌 今日摘要",en:"📌 Today's Summary"},
-  sumEnvLbl:{zh:"Envelope Cash（放進信封、要存入的錢）",en:"Envelope Cash (cash to put in the envelope & deposit)"},
+  sumEnvLbl:{zh:"Envelope Cash（放進信封的錢）",en:"Envelope Cash (cash to put in the envelope)"},
   btnSubmit:{zh:"送出今日結帳 ✓",en:"Submit Closing ✓"},
   pinTitle:{zh:"🔐 後台登入",en:"🔐 Dashboard Login"},
   pinHint:{zh:"請輸入管理密碼（預設 1234，可在「設定」更改）。",en:"Enter the manager password (default 1234 — change it in Settings)."},
@@ -546,12 +543,12 @@ var I18N = {
   chartTitle:{zh:"📈 每日淨營業額",en:"📈 Daily Net Sales"},
   daysTitle:{zh:"📋 每日明細",en:"📋 Daily Details"},
   weeksTitle:{zh:"🗓 週結算（週日–週六）",en:"🗓 Weekly Settlement (Sun–Sat)"},
-  weeksHint:{zh:"「現金總結算」＝當週每日 Envelope Cash 合計，是店長該週要整包存入戶頭的金額（之後可對照銀行 statement 的 deposit）。週「領出給店長」金額可對照銀行每週提領的小費金額。",en:"“Cash Settlement” = the week's total Envelope Cash — the amount the manager deposits into the bank account that week (compare with the deposit on the bank statement). The weekly “To Manager” amount can be compared with the weekly tips withdrawal from the bank."},
+  weeksHint:{zh:"「現金總結算」＝當週每日 Envelope Cash 合計（袋中現金總額）。實際存入銀行＝現金總結算 − 該週現金小費（現金小費留在店裡發放），金額見下方「每週應存入現金與小費」表；週「領出給店長」金額可對照銀行每週提領的小費金額。",en:"“Cash Settlement” = the week's total Envelope Cash (all cash in the envelopes). The amount actually deposited = Cash Settlement − the week's cash tips (cash tips stay at the store for payout) — see the Deposit & Tips table below. The weekly “To Manager” amount can be compared with the weekly tips withdrawal from the bank."},
   exportTitle:{zh:"⬇️ 匯出",en:"⬇️ Export"},
   btnExpWeekly:{zh:"匯出週表 CSV（日期／Cash／Credit／Other）",en:"Export weekly CSV (Date / Cash / Credit / Other)"},
   depTitle:{zh:"💰 每週應存入現金與小費（週日–週六）",en:"💰 Weekly Cash to Deposit & Tips (Sun–Sat)"},
-  depHint:{zh:"「應存入現金」＝當週每日 Envelope 合計，整包存入戶頭。現金小費留在店裡直接發放；「領出給店長」＝總公司從戶頭領出交給店長的淨額＝小費合計的 95%（主管 10%＋員工 85%）−現金小費。",en:"\"Cash to Deposit\" = the week's total Envelope Cash, deposited as one lump sum. \"To Manager\" = the net amount head office withdraws from the account and hands to the manager = 95% of total tips (Manager 10% + Staff 85%) minus cash tips; cash tips stay at the store and are paid out directly there."},
-  thDeposit:{zh:"應存入現金",en:"Cash to Deposit"},
+  depHint:{zh:"「袋中現金」＝當週每日 Envelope 合計；「應存入銀行」＝袋中現金 − 現金小費（現金小費留在店裡直接發放，不存入銀行）。「領出給店長」＝總公司從戶頭領出交給店長的淨額＝小費合計的 95%（主管 10%＋員工 85%）−現金小費。",en:"\"Cash to Deposit\" = the week's Envelope total minus cash tips (cash tips stay at the store for payout, not deposited). \"To Manager\" = the net amount head office withdraws from the account and hands to the manager = 95% of total tips (Manager 10% + Staff 85%) minus cash tips; cash tips stay at the store and are paid out directly there."},
+  thDeposit:{zh:"應存入銀行",en:"Cash to Deposit"}, thEnvWeek:{zh:"袋中現金（週合計）",en:"Envelope (week)"},
   thCashTipsW:{zh:"現金小費",en:"Cash Tips"},
   thCardTipsW:{zh:"刷卡小費",en:"Card Tips"},
   thTipsTotal:{zh:"小費合計",en:"Total Tips"},
@@ -833,7 +830,7 @@ function calc(){
   var ecounts = {}; var etotal = 0;
   DENOMS.forEach(function(d, i){ var c = num("ed-"+i); ecounts[d] = c; etotal += d * c; var ea = $("ea-"+i); if (ea) ea.textContent = money(d*c); });
   etotal = round2(etotal);
-  var actual = round2(till + num("f-opendiff") + num("f-c1") + num("f-c2") + num("f-c3"));
+  var actual = round2(till + num("f-opendiff"));
   var envelope = round2(till - FLOAT_AMT);
   var closing = round2(till - envelope);
   var cashTips = round2(actual - FLOAT_AMT - num("f-cashsales"));
@@ -907,9 +904,7 @@ function collectRecord(){
     counts: c.counts,
     tillTotal: c.till,
     openDiff: num("f-opendiff"),
-    claims: [ {amt:num("f-c1"), note:$("f-c1n").value.trim()},
-              {amt:num("f-c2"), note:$("f-c2n").value.trim()},
-              {amt:num("f-c3"), note:$("f-c3n").value.trim()} ],
+    claims: [],
     actualCash: c.actual,
     floatAmt: FLOAT_AMT,
     envelope: c.envelope,
@@ -1149,11 +1144,6 @@ function fillEntryForm(rec){
   DENOMS.forEach(function(d, i){ setVal("fd-"+i, rec.floatCounts ? (rec.floatCounts[d] || "") : ""); });
   DENOMS.forEach(function(d, i){ setVal("ed-"+i, rec.envCounts ? (rec.envCounts[d] || "") : ""); });
   setVal("f-opendiff", rec.openDiff || "");
-  var cl = rec.claims || [];
-  for (var k = 0; k < 3; k++){
-    setVal("f-c"+(k+1), cl[k] ? (cl[k].amt || "") : "");
-    setVal("f-c"+(k+1)+"n", cl[k] ? (cl[k].note || "") : "");
-  }
   setVal("f-cashsales", rec.cashSales || "");
   setVal("f-cardtips", rec.cardTips || "");
   setVal("f-netsales", rec.netSales || "");
@@ -1168,8 +1158,8 @@ function clearEntryForm(){
   DENOMS.forEach(function(d, i){ setVal("dn-"+i, ""); });
   DENOMS.forEach(function(d, i){ setVal("fd-"+i, ""); });
   DENOMS.forEach(function(d, i){ setVal("ed-"+i, ""); });
-  ["f-opendiff","f-c1","f-c2","f-c3","f-cashsales","f-cardtips","f-netsales","f-takeout","f-ck","f-cardsales"].forEach(function(id){ setVal(id, ""); });
-  ["f-c1n","f-c2n","f-c3n","f-notes"].forEach(function(id){ setVal(id, ""); });
+  ["f-opendiff","f-cashsales","f-cardtips","f-netsales","f-takeout","f-ck","f-cardsales"].forEach(function(id){ setVal(id, ""); });
+  ["f-notes"].forEach(function(id){ setVal(id, ""); });
   zPhotoName = ""; zScanned = false;
   ["f-netsales","f-cashsales","f-cardsales","f-cardtips","f-takeout","f-ck"].forEach(function(id){ var el = $(id); if (el) el.classList.remove("scanned"); });
   var zs = $("zscan-status"); if (zs){ zs.textContent = ""; zs.style.display = "none"; }
@@ -1465,13 +1455,13 @@ function renderDeposit(){
     weeks[key].rows.push(r);
   });
   var wk = Object.keys(weeks).sort().reverse();
-  var th = "<tr><th>"+t("thStore")+"</th><th>"+t("thWeek")+"</th><th>"+t("thDeposit")+"</th><th>"+t("thCashTipsW")+"</th><th>"+t("thCardTipsW")+"</th><th>"+t("thTipsTotal")+"</th><th>"+t("thMgr10")+"</th><th>"+t("thCo5")+"</th><th>"+t("thStaff85")+"</th><th>"+t("thToManager")+"</th></tr>";
+  var th = "<tr><th>"+t("thStore")+"</th><th>"+t("thWeek")+"</th><th>"+t("thEnvWeek")+"</th><th>"+t("thDeposit")+"</th><th>"+t("thCashTipsW")+"</th><th>"+t("thCardTipsW")+"</th><th>"+t("thTipsTotal")+"</th><th>"+t("thMgr10")+"</th><th>"+t("thCo5")+"</th><th>"+t("thStaff85")+"</th><th>"+t("thToManager")+"</th></tr>";
   var tb = wk.map(function(k){
     var g = weeks[k]; var rs = g.rows;
     var cash = sum(rs,"cashTips");
     var card = sum(rs,"cardTips");
     var tot = round2(cash + card);
-    return "<tr><td>"+storeName(g.store)+"</td><td>"+g.week+"</td><td><b>"+money(sum(rs,"envelope"))+"</b></td><td>"+money(cash)+"</td><td>"+money(card)+"</td><td>"+money(tot)+"</td><td>"+money(round2(tot*0.10))+"</td><td>"+money(round2(tot*0.05))+"</td><td>"+money(round2(tot*0.85))+"</td><td><b>"+money(round2(tot*0.95 - cash))+"</b></td></tr>";
+    return "<tr><td>"+storeName(g.store)+"</td><td>"+g.week+"</td><td>"+money(sum(rs,"envelope"))+"</td><td><b>"+money(round2(sum(rs,"envelope") - cash))+"</b></td><td>"+money(cash)+"</td><td>"+money(card)+"</td><td>"+money(tot)+"</td><td>"+money(round2(tot*0.10))+"</td><td>"+money(round2(tot*0.05))+"</td><td>"+money(round2(tot*0.85))+"</td><td><b>"+money(round2(tot*0.95 - cash))+"</b></td></tr>";
   }).join("");
   $("tbl-deposit").innerHTML = th + tb;
   var sel = $("emp-week");
@@ -1993,7 +1983,7 @@ buildDenoms();
 buildFloatDenoms();
 buildEnvDenoms();
 $("f-date").value = todayStr();
-["f-opendiff","f-c1","f-c2","f-c3","f-cashsales","f-cardtips","f-netsales","f-takeout","f-ck","f-cardsales"].forEach(function(id){
+["f-opendiff","f-cashsales","f-cardtips","f-netsales","f-takeout","f-ck","f-cardsales"].forEach(function(id){
   $(id).addEventListener("input", recalc);
 });
 $("f-date").addEventListener("change", function(){ loadEntryForDate(); });
