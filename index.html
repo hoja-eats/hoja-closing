@@ -225,7 +225,7 @@
       <div class="flag" id="env-flag"></div>
     </div>
 
-    <div class="card">
+    <div class="card" id="floatCard">
       <h2><span data-i18n="floatTitle">🧮 留底 $250 點算</span> <span class="en">Float Count</span></h2>
       <div class="hint" data-i18n="floatHint">把要留在錢箱裡的零錢逐面額輸入，金額一定要對等：合計須為 $250；對不上先重數一次，差額會註記在紀錄上。</div>
       <div id="fdenoms"></div>
@@ -854,12 +854,20 @@ function calc(){
   var counts = countsObj(); var till = 0;
   DENOMS.forEach(function(d, i){ till += d * counts[d]; $("da-"+i).textContent = money(d*counts[d]); });
   till = round2(till);
-  var fcounts = {}; var ftotal = 0;
-  DENOMS.forEach(function(d, i){ var c = num("fd-"+i); fcounts[d] = c; ftotal += d * c; var fa = $("fa-"+i); if (fa) fa.textContent = money(d*c); });
-  ftotal = round2(ftotal);
   var ecounts = {}; var etotal = 0;
   DENOMS.forEach(function(d, i){ var c = num("ed-"+i); ecounts[d] = c; etotal += d * c; var ea = $("ea-"+i); if (ea) ea.textContent = money(d*c); });
   etotal = round2(etotal);
+  var fcounts = {}; var ftotal = 0;
+  if (cfg.store === "二店"){
+    /* 二店不另點留底（2026-12-12 Erica 裁決）：留底 = 收晚點算 − 信封點算，逐面額推導；信封未點（etotal=0）時留底視為未點 */
+    if (etotal > 0){
+      DENOMS.forEach(function(d, i){ var c = counts[d] - ecounts[d]; fcounts[d] = c; ftotal += d * c; });
+      ftotal = round2(ftotal);
+    }
+  } else {
+    DENOMS.forEach(function(d, i){ var c = num("fd-"+i); fcounts[d] = c; ftotal += d * c; var fa = $("fa-"+i); if (fa) fa.textContent = money(d*c); });
+    ftotal = round2(ftotal);
+  }
   var actual = round2(till + num("f-opendiff") + claimAmt(1) + claimAmt(2) + claimAmt(3));
   var envelope = round2(till - FLOAT_AMT);
   var closing = round2(till - envelope);
@@ -2113,6 +2121,7 @@ function exportFull(){
 function updateStoreLabel(){
   var el = $("store-label"); if (el) el.textContent = configured ? storeName(cfg.store || "一店") : t("storeNotSet");
   var ckb = $("ck-block"); if (ckb) ckb.style.display = (configured && cfg.store === "二店") ? "" : "none";
+  var fc = $("floatCard"); if (fc) fc.style.display = (configured && cfg.store === "二店") ? "none" : "";
 }
 function saveSetup(){
   cfg.store = $("s-store").value;
