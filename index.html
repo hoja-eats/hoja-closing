@@ -705,6 +705,7 @@ var I18N = {
   openingToast:{zh:"✓ 開店點算已送出並同步（{date}）",en:"✓ Opening count submitted & synced ({date})"},
   openingLocalToast:{zh:"✓ 開店點算已儲存（本機模式，{date}）",en:"✓ Opening count saved on this device ({date})"},
   loadedEntry:{zh:"📄 已帶入 {date} 已送出的紀錄，修改後再送出即可覆蓋。",en:"📄 Loaded the record already submitted for {date} — edit and submit again to overwrite it."},
+  draftRestored:{zh:"📝 已恢復未送出的輸入（切換 App 前自動暫存），請核對後繼續填。",en:"📝 Restored your unsent entries (auto-saved before you switched apps) — please review and continue."},
   loadedOpening:{zh:"📄 已帶入 {date} 已送出的開店點算，修改後再送出即可覆蓋。",en:"📄 Loaded the opening count for {date} — edit and submit again to overwrite it."},
   openInfoBy:{zh:"由 {name} 點算{time}，差額已自動帶入下方欄位，可再手動調整。",en:"Counted by {name}{time}. The difference has been filled in below — you can still adjust it."},
   openerDefault:{zh:"開店人員",en:"opening staff"},
@@ -1013,6 +1014,7 @@ function zscanPhoto(input){
         if (f.takeout != null && setScanned("f-takeout", f.takeout)) n++;
         if (f.ckSales != null && cfg.store === "二店" && setScanned("f-ck", f.ckSales)) n++;
         zScanned = n > 0;
+        saveDraft();
         calc();
         st.textContent = zScanned ? t("scanOkN").replace("{n}", n) : t("scanNone");
       }).catch(function(){ st.textContent = t("scanFail"); });
@@ -1055,6 +1057,7 @@ function submitForm(){
   if (!rec.server){ toast(t("needServer")); return; }
   if (rec.tillTotal <= 0 && rec.netSales <= 0){ toast(t("needAmounts")); return; }
   upsertLocal(rec);
+  clearDraft();
   var snote = $("sync-note");
   snote.textContent = t("submittedNote", { date: rec.date, env: money(rec.envelope), tips: money(rec.totalTips) });
   snote.style.color = "var(--ok)"; snote.style.fontWeight = "700";
@@ -1073,6 +1076,53 @@ function submitForm(){
   }
   refreshLocalCount();
 }
+
+
+/* ---------- 未送出草稿自動暫存（2026-12-11） ----------
+   Erica 回報：結帳輸入到一半切去計算機等 App，頁面被系統重載、數字全消失。
+   欄位一有輸入就存本機（切 App 的 visibilitychange／pagehide 也存）；
+   重載後若草稿比已送出紀錄新（或該日尚無紀錄），自動帶回並提示。送出即清除。 */
+var LS_DRAFT = "hoja_closing_draft_v1";
+var DRAFT_FIELDS = ["f-server","f-notes","f-opendiff","f-c1","f-c2","f-c3","f-c1s","f-c2s","f-c3s","f-c1n","f-c2n","f-c3n","f-cashsales","f-cardtips","f-netsales","f-takeout","f-ck","f-cardsales"];
+function draftFieldIds(){
+  var ids = DRAFT_FIELDS.slice();
+  DENOMS.forEach(function(d, i){ ids.push("dn-"+i); ids.push("fd-"+i); ids.push("ed-"+i); });
+  return ids;
+}
+function saveDraft(){
+  var fd = $("f-date"); if (!fd || !fd.value) return;
+  var vals = {}, any = false;
+  draftFieldIds().forEach(function(id){
+    var el = $(id); if (!el) return;
+    var v = el.value; vals[id] = v;
+    if (v !== "" && !(/s$/.test(id) && v === "1")) any = true;
+  });
+  if (!any){ clearDraft(); return; }
+  try{ storeSet(LS_DRAFT, JSON.stringify({ store: cfg.store, date: fd.value, vals: vals, zPhoto: zPhotoName || "", zScanned: zScanned ? 1 : "", ts: Date.now() })); }catch(e){}
+}
+function loadDraft(){
+  try{ var d = JSON.parse(storeGet(LS_DRAFT) || "null"); return (d && d.vals) ? d : null; }catch(e){ return null; }
+}
+function clearDraft(){ try{ storeSet(LS_DRAFT, ""); }catch(e){} }
+function applyDraft(d){
+  draftFieldIds().forEach(function(id){
+    var el = $(id); if (el && d.vals[id] !== undefined) el.value = d.vals[id];
+  });
+  if (d.zPhoto){ zPhotoName = d.zPhoto; zScanned = !!d.zScanned; }
+  if (zScanned){
+    ["f-netsales","f-cashsales","f-cardsales","f-cardtips","f-takeout","f-ck"].forEach(function(id){
+      var el = $(id); if (el && el.value !== "") el.classList.add("scanned");
+    });
+  }
+  recalc();
+  return true;
+}
+var _draftTimer = null;
+function scheduleDraft(){ if (_draftTimer) clearTimeout(_draftTimer); _draftTimer = setTimeout(saveDraft, 250); }
+document.addEventListener("input", function(e){ if (e.target && e.target.id && draftFieldIds().indexOf(e.target.id) >= 0) scheduleDraft(); });
+document.addEventListener("change", function(e){ if (e.target && e.target.id && draftFieldIds().indexOf(e.target.id) >= 0) scheduleDraft(); });
+document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "hidden") saveDraft(); });
+window.addEventListener("pagehide", function(){ saveDraft(); });
 
 /* ---------- 開店點算 ---------- */
 function loadOpenings(){
@@ -1219,6 +1269,10 @@ function loadEntryForDate(){
     updateSyncNote();
   }
   applyOpeningForDate();
+  var dd = loadDraft();
+  if (dd && dd.store === cfg.store && dd.date === date && (!rec || (dd.ts || 0) > (Date.parse(rec.submittedAt || "") || 0))){
+    if (applyDraft(dd)) $("sync-note").textContent = t("draftRestored");
+  }
 }
 function loadOpeningForDate(){
   var date = $("o-date").value;
