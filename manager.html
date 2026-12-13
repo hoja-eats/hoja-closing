@@ -227,7 +227,7 @@
       <div class="flag" id="env-flag"></div>
     </div>
 
-    <div class="card">
+    <div class="card" id="floatCard">
       <h2><span data-i18n="floatTitle">🧮 留底 $250 點算</span> <span class="en">Float Count</span></h2>
       <div class="hint" data-i18n="floatHint">把要留在錢箱裡的零錢逐面額輸入，金額一定要對等：合計須為 $250；對不上先重數一次，差額會註記在紀錄上。</div>
       <div id="fdenoms"></div>
@@ -396,6 +396,17 @@
         <div class="scrollx"><table class="dt" id="tbl-petty"></table></div>
       </div>
 
+      <div class="card" id="dist-card">
+        <h2><span data-i18n="distTitle">💰 小費分配表</span><span class="en">Tips Distribution</span></h2>
+        <div class="hint" data-i18n="distHint">已定案週次 · 金額與紙本簽收表一致</div>
+        <label class="lbl" data-i18n="pettyStore" id="dist-store-lbl" style="display:none">店別</label>
+        <select id="dist-store" style="display:none" onchange="renderTipsDist()"></select>
+        <div class="row" style="margin:6px 0">
+          <label class="hint"><span data-i18n="empWeekLbl">週別</span> <select id="dist-week" onchange="renderTipsDist()"></select></label>
+        </div>
+        <div class="scrollx"><table class="dt" id="tbl-dist"></table></div>
+      </div>
+
       <div class="card">
         <h2 data-i18n="exportTitle">⬇️ 匯出</h2>
         <button class="btn ghost" onclick="exportWeekly()" data-i18n="btnExpWeekly">匯出週表 CSV（日期／Cash／Credit／Other）</button>
@@ -495,6 +506,7 @@ var allLabor = [];
 var allEmpHours = [];
 var allTipsWeight = [];
 var allTipsDiff = [];
+var allTipsDist = [];
 var allDrinkTickets = [];
 var allDrinkRoster = [];
 var drinkPeriodSel = "";
@@ -592,7 +604,7 @@ var I18N = {
   thCo5:{zh:"公司 5%",en:"Company 5%"},
   thStaff85:{zh:"員工 85%",en:"Staff 85%"},
   thToManager:{zh:"領出給店長（淨額）",en:"To Manager (net)"},
-  empTitle:{zh:"👥 員工時數對照",en:"👥 Employee Hours"},
+  empTitle:{zh:"👥 員工時數對照",en:"👥 Employee Hours"}, distTitle:{zh:"💰 小費分配表",en:"💰 Tips Distribution"}, distHint:{zh:"已定案週次 · 金額與紙本簽收表一致",en:"Finalized weeks · Amounts match the printed sign-off sheet"}, distEmpty:{zh:"尚無已定案的小費週次",en:"No finalized tips weeks yet"}, distThAmt:{zh:"Total ($)",en:"Total ($)"},
   empWeekLbl:{zh:"週別",en:"Week"},
   empHint:{zh:"時數來自打卡紀錄（Homebase／7shifts），與小費結算同一份資料，供核對小費時數。「—」表示當日無計入工時。",en:"Hours come from time-clock records (Homebase / 7shifts) — the same data used for tip settlement. \"—\" means no counted hours that day."},
   thEmpName:{zh:"員工",en:"Employee"},
@@ -715,6 +727,7 @@ var I18N = {
   openingToast:{zh:"✓ 開店點算已送出並同步（{date}）",en:"✓ Opening count submitted & synced ({date})"},
   openingLocalToast:{zh:"✓ 開店點算已儲存（本機模式，{date}）",en:"✓ Opening count saved on this device ({date})"},
   loadedEntry:{zh:"📄 已帶入 {date} 已送出的紀錄，修改後再送出即可覆蓋。",en:"📄 Loaded the record already submitted for {date} — edit and submit again to overwrite it."},
+  draftRestored:{zh:"📝 已恢復未送出的輸入（切換 App 前自動暫存），請核對後繼續填。",en:"📝 Restored your unsent entries (auto-saved before you switched apps) — please review and continue."},
   loadedOpening:{zh:"📄 已帶入 {date} 已送出的開店點算，修改後再送出即可覆蓋。",en:"📄 Loaded the opening count for {date} — edit and submit again to overwrite it."},
   openInfoBy:{zh:"由 {name} 點算{time}，差額已自動帶入下方欄位，可再手動調整。",en:"Counted by {name}{time}. The difference has been filled in below — you can still adjust it."},
   openerDefault:{zh:"開店人員",en:"opening staff"},
@@ -863,12 +876,20 @@ function calc(){
   var counts = countsObj(); var till = 0;
   DENOMS.forEach(function(d, i){ till += d * counts[d]; $("da-"+i).textContent = money(d*counts[d]); });
   till = round2(till);
-  var fcounts = {}; var ftotal = 0;
-  DENOMS.forEach(function(d, i){ var c = num("fd-"+i); fcounts[d] = c; ftotal += d * c; var fa = $("fa-"+i); if (fa) fa.textContent = money(d*c); });
-  ftotal = round2(ftotal);
   var ecounts = {}; var etotal = 0;
   DENOMS.forEach(function(d, i){ var c = num("ed-"+i); ecounts[d] = c; etotal += d * c; var ea = $("ea-"+i); if (ea) ea.textContent = money(d*c); });
   etotal = round2(etotal);
+  var fcounts = {}; var ftotal = 0;
+  if (cfg.store === "二店"){
+    /* 二店不另點留底（2026-12-12 Erica 裁決）：留底 = 收晚點算 − 信封點算，逐面額推導；信封未點（etotal=0）時留底視為未點 */
+    if (etotal > 0){
+      DENOMS.forEach(function(d, i){ var c = counts[d] - ecounts[d]; fcounts[d] = c; ftotal += d * c; });
+      ftotal = round2(ftotal);
+    }
+  } else {
+    DENOMS.forEach(function(d, i){ var c = num("fd-"+i); fcounts[d] = c; ftotal += d * c; var fa = $("fa-"+i); if (fa) fa.textContent = money(d*c); });
+    ftotal = round2(ftotal);
+  }
   var actual = round2(till + num("f-opendiff") + claimAmt(1) + claimAmt(2) + claimAmt(3));
   var envelope = round2(till - FLOAT_AMT);
   var closing = round2(till - envelope);
@@ -1006,7 +1027,7 @@ function zscanPhoto(input){
   var img = new Image();
   img.onload = function(){
     try {
-      var scale = Math.min(1, 1600 / (img.width || 1600));
+      var scale = Math.min(1, 2600 / (img.width || 2600));
       var cv = document.createElement("canvas");
       cv.width = Math.round(img.width * scale); cv.height = Math.round(img.height * scale);
       cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
@@ -1023,6 +1044,7 @@ function zscanPhoto(input){
         if (f.takeout != null && setScanned("f-takeout", f.takeout)) n++;
         if (f.ckSales != null && cfg.store === "二店" && setScanned("f-ck", f.ckSales)) n++;
         zScanned = n > 0;
+        saveDraft();
         calc();
         st.textContent = zScanned ? t("scanOkN").replace("{n}", n) : t("scanNone");
       }).catch(function(){ st.textContent = t("scanFail"); });
@@ -1065,6 +1087,7 @@ function submitForm(){
   if (!rec.server){ toast(t("needServer")); return; }
   if (rec.tillTotal <= 0 && rec.netSales <= 0){ toast(t("needAmounts")); return; }
   upsertLocal(rec);
+  clearDraft();
   var snote = $("sync-note");
   snote.textContent = t("submittedNote", { date: rec.date, env: money(rec.envelope), tips: money(rec.totalTips) });
   snote.style.color = "var(--ok)"; snote.style.fontWeight = "700";
@@ -1083,6 +1106,53 @@ function submitForm(){
   }
   refreshLocalCount();
 }
+
+
+/* ---------- 未送出草稿自動暫存（2026-12-11） ----------
+   Erica 回報：結帳輸入到一半切去計算機等 App，頁面被系統重載、數字全消失。
+   欄位一有輸入就存本機（切 App 的 visibilitychange／pagehide 也存）；
+   重載後若草稿比已送出紀錄新（或該日尚無紀錄），自動帶回並提示。送出即清除。 */
+var LS_DRAFT = "hoja_closing_draft_v1";
+var DRAFT_FIELDS = ["f-server","f-notes","f-opendiff","f-c1","f-c2","f-c3","f-c1s","f-c2s","f-c3s","f-c1n","f-c2n","f-c3n","f-cashsales","f-cardtips","f-netsales","f-takeout","f-ck","f-cardsales"];
+function draftFieldIds(){
+  var ids = DRAFT_FIELDS.slice();
+  DENOMS.forEach(function(d, i){ ids.push("dn-"+i); ids.push("fd-"+i); ids.push("ed-"+i); });
+  return ids;
+}
+function saveDraft(){
+  var fd = $("f-date"); if (!fd || !fd.value) return;
+  var vals = {}, any = false;
+  draftFieldIds().forEach(function(id){
+    var el = $(id); if (!el) return;
+    var v = el.value; vals[id] = v;
+    if (v !== "" && !(/s$/.test(id) && v === "1")) any = true;
+  });
+  if (!any){ clearDraft(); return; }
+  try{ storeSet(LS_DRAFT, JSON.stringify({ store: cfg.store, date: fd.value, vals: vals, zPhoto: zPhotoName || "", zScanned: zScanned ? 1 : "", ts: Date.now() })); }catch(e){}
+}
+function loadDraft(){
+  try{ var d = JSON.parse(storeGet(LS_DRAFT) || "null"); return (d && d.vals) ? d : null; }catch(e){ return null; }
+}
+function clearDraft(){ try{ storeSet(LS_DRAFT, ""); }catch(e){} }
+function applyDraft(d){
+  draftFieldIds().forEach(function(id){
+    var el = $(id); if (el && d.vals[id] !== undefined) el.value = d.vals[id];
+  });
+  if (d.zPhoto){ zPhotoName = d.zPhoto; zScanned = !!d.zScanned; }
+  if (zScanned){
+    ["f-netsales","f-cashsales","f-cardsales","f-cardtips","f-takeout","f-ck"].forEach(function(id){
+      var el = $(id); if (el && el.value !== "") el.classList.add("scanned");
+    });
+  }
+  recalc();
+  return true;
+}
+var _draftTimer = null;
+function scheduleDraft(){ if (_draftTimer) clearTimeout(_draftTimer); _draftTimer = setTimeout(saveDraft, 250); }
+document.addEventListener("input", function(e){ if (e.target && e.target.id && draftFieldIds().indexOf(e.target.id) >= 0) scheduleDraft(); });
+document.addEventListener("change", function(e){ if (e.target && e.target.id && draftFieldIds().indexOf(e.target.id) >= 0) scheduleDraft(); });
+document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "hidden") saveDraft(); });
+window.addEventListener("pagehide", function(){ saveDraft(); });
 
 /* ---------- 開店點算 ---------- */
 function loadOpenings(){
@@ -1229,6 +1299,10 @@ function loadEntryForDate(){
     updateSyncNote();
   }
   applyOpeningForDate();
+  var dd = loadDraft();
+  if (dd && dd.store === cfg.store && dd.date === date && (!rec || (dd.ts || 0) > (Date.parse(rec.submittedAt || "") || 0))){
+    if (applyDraft(dd)) $("sync-note").textContent = t("draftRestored");
+  }
 }
 function loadOpeningForDate(){
   var date = $("o-date").value;
@@ -1435,6 +1509,7 @@ function loadAdmin(){
         allEmpHours = j.emphours ? j.emphours : [];
         allTipsWeight = j.tipsweight ? j.tipsweight : [];
         allTipsDiff = j.tipsdiff ? j.tipsdiff : [];
+        allTipsDist = j.tipsdist ? j.tipsdist : [];
         allDrinkTickets = j.drinktickets ? j.drinktickets : [];
         allDrinkRoster = j.drinkroster ? j.drinkroster : [];
         allFood = j.food ? j.food : [];
@@ -1442,15 +1517,15 @@ function loadAdmin(){
         renderAdmin();
         $("admin-note").textContent = t("adminSrcCloud", { store: storeName(cfg.store), n: allRecords.filter(ownStore).length });
       } else {
-        allRecords = loadLocal(); allOpenings = (j && j.openings) ? j.openings : loadOpenings(); allLabor = []; allFood = []; allEmpHours = []; allTipsDiff = []; allDrinkTickets = []; allDrinkRoster = []; renderAdmin();
+        allRecords = loadLocal(); allOpenings = (j && j.openings) ? j.openings : loadOpenings(); allLabor = []; allFood = []; allEmpHours = []; allTipsDiff = []; allTipsDist = []; allDrinkTickets = []; allDrinkRoster = []; renderAdmin();
         $("admin-note").textContent = t("adminPinMismatch");
       }
     }).catch(function(){
-      allRecords = loadLocal(); allOpenings = loadOpenings(); allLabor = []; allFood = []; allEmpHours = []; allTipsDiff = []; allDrinkTickets = []; allDrinkRoster = []; renderAdmin();
+      allRecords = loadLocal(); allOpenings = loadOpenings(); allLabor = []; allFood = []; allEmpHours = []; allTipsDiff = []; allTipsDist = []; allDrinkTickets = []; allDrinkRoster = []; renderAdmin();
       $("admin-note").textContent = t("adminSrcLocalFail", { n: allRecords.length });
     });
   } else {
-    allRecords = loadLocal(); allOpenings = loadOpenings(); allLabor = []; allFood = []; allEmpHours = []; allTipsDiff = []; allDrinkTickets = []; allDrinkRoster = []; renderAdmin();
+    allRecords = loadLocal(); allOpenings = loadOpenings(); allLabor = []; allFood = []; allEmpHours = []; allTipsDiff = []; allTipsDist = []; allDrinkTickets = []; allDrinkRoster = []; renderAdmin();
     $("admin-note").textContent = t("adminSrcLocal", { n: allRecords.length });
   }
 }
@@ -1477,6 +1552,7 @@ function payoutSumCell(rs){ var s = 0; rs.forEach(function(r){ s += claimsTotal(
 function ownStore(r){ return !r.store || r.store === cfg.store; }
 function renderAdmin(){
   renderPetty();
+  renderTipsDist();
   ["tbl-days","tbl-weeks"].forEach(function(id){ var tb = $(id); if (tb && tb.classList) tb.classList.toggle("no-ck", cfg.store !== "二店"); });
   var rows = allRecords.filter(inRange).filter(ownStore).slice().sort(function(a,b){ return a.date<b.date?-1:1; });
   var lrows = (allLabor || []).filter(ownStore).filter(inRange);
@@ -1598,6 +1674,7 @@ function renderAdmin(){
 }
 function fmtH(v){ var n = Math.round((parseFloat(v)||0)*100)/100; return n ? String(n) : "0"; }
 function escHtml(s){ return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function esc(s){ return escHtml(s); } /* alias: renderPetty calls esc() (pre-existing bug, fixed 2026-12-12) */
 function weekKeyOf(dateStr){ var d = new Date(dateStr+"T12:00:00"); d.setDate(d.getDate() - d.getDay()); return isoOf(d); }
 function renderDeposit(){
   var weeks = {};
@@ -1704,6 +1781,71 @@ function renderEmpHours(){
   var tf = "<tr><td><b>"+t("thEmpTotal")+"</b></td><td></td>" + dayTotals.map(function(v){ return "<td><b>"+(v ? fmtH(v) : "—")+"</b></td>"; }).join("") + "<td><b>"+fmtH(grand)+"</b></td></tr>";
   tbl.innerHTML = th + tb + tf;
   renderDiffList(week);
+}
+/* ---------- 小費分配表（後端 v3.25）：只讀顯示已定案週次的逐人分配，
+   資料來自 GET payload.tipsdist（中央庫「小費分配」）；店長只收到自己店的列，
+   管理者收到全部並可切換店別。金額與紙本簽收表同一份定案資料，本頁不做計算。 ---------- */
+function distStore(){
+  var sel = $("dist-store");
+  if (sel && sel.style.display !== "none" && sel.value) return sel.value;
+  var stores = {};
+  (allTipsDist || []).forEach(function(r){ if (r.store) stores[r.store] = true; });
+  var keys = Object.keys(stores);
+  if (keys.length === 1) return keys[0];
+  if (cfg.store && stores[cfg.store]) return cfg.store;
+  return keys.length ? keys[0] : cfg.store;
+}
+function renderTipsDist(){
+  var tbl = $("tbl-dist"); if (!tbl) return;
+  var data = allTipsDist || [];
+  var stores = {};
+  data.forEach(function(r){ if (r.store) stores[r.store] = true; });
+  var storeList = Object.keys(stores).sort();
+  var ssel = $("dist-store"), slbl = $("dist-store-lbl");
+  if (ssel){
+    if (storeList.length > 1){
+      var prevS = ssel.value;
+      ssel.innerHTML = storeList.map(function(s){ return '<option value="' + escHtml(s) + '">' + escHtml(storeName(s)) + "</option>"; }).join("");
+      ssel.value = (prevS && stores[prevS]) ? prevS : (stores[cfg.store] ? cfg.store : storeList[0]);
+      ssel.style.display = ""; if (slbl) slbl.style.display = "";
+    } else { ssel.style.display = "none"; if (slbl) slbl.style.display = "none"; }
+  }
+  var st = distStore();
+  var weekSet = {};
+  data.forEach(function(r){ if (r.store === st && r.weekStart) weekSet[r.weekStart] = true; });
+  var weeks = Object.keys(weekSet).sort().reverse();
+  var wsel = $("dist-week");
+  if (wsel){
+    var prevW = wsel.value;
+    wsel.innerHTML = weeks.map(function(w){ return '<option value="' + w + '">' + w + " ～ " + isoAddDays(w, 6).slice(5) + "</option>"; }).join("");
+    if (prevW && weekSet[prevW]) wsel.value = prevW;
+    else if (weeks.length) wsel.value = weeks[0];
+  }
+  var week = wsel ? wsel.value : "";
+  var rows = data.filter(function(r){ return r.store === st && r.weekStart === week; });
+  if (!week || !rows.length){ tbl.innerHTML = "<tr><td>" + t("distEmpty") + "</td></tr>"; return; }
+  var days = [];
+  var base = new Date(week + "T12:00:00");
+  for (var i = 0; i < 7; i++){ var d = new Date(base); d.setDate(base.getDate() + i); days.push(isoOf(d)); }
+  var WD = (cfg.lang === "en") ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] : ["日", "一", "二", "三", "四", "五", "六"];
+  var LP = (cfg.lang === "en") ? "(" : "（", RP = (cfg.lang === "en") ? ")" : "）";
+  var th = "<tr><th>#</th><th>" + t("thEmpName") + "</th><th>" + t("thShare") + "</th>" + days.map(function(ds, i){ return "<th>" + ds.slice(5).replace("-", "/") + LP + WD[i] + RP + "</th>"; }).join("") + "<th>" + t("thEmpTotal") + "</th><th>" + t("distThAmt") + "</th></tr>";
+  var dayTotals = [0, 0, 0, 0, 0, 0, 0], gHours = 0, gAmt = 0;
+  var tb = rows.map(function(r, idx){
+    var hrs = r.hours || [];
+    var cells = "";
+    for (var i = 0; i < 7; i++){
+      var v = parseFloat(hrs[i]) || 0;
+      dayTotals[i] += v;
+      cells += "<td>" + (v ? fmtH(v) : "—") + "</td>";
+    }
+    var thrs = parseFloat(r.totalHours) || 0, amt = parseFloat(r.total) || 0;
+    gHours += thrs; gAmt += amt;
+    var sh = parseFloat(r.sharePct) || 0;
+    return "<tr><td>" + (idx + 1) + "</td><td>" + escHtml(r.name) + "</td><td>" + Math.round(sh * 100) + "%</td>" + cells + "<td><b>" + fmtH(thrs) + "</b></td><td>" + money(amt) + "</td></tr>";
+  }).join("");
+  var tf = "<tr><td></td><td><b>" + t("thEmpTotal") + "</b></td><td></td>" + dayTotals.map(function(v){ return "<td><b>" + (v ? fmtH(v) : "—") + "</b></td>"; }).join("") + "<td><b>" + fmtH(gHours) + "</b></td><td><b>" + money(round2(gAmt)) + "</b></td></tr>";
+  tbl.innerHTML = th + tb + tf;
 }
 /* ---------- 飲料卷獎金（三店共用；店長後台輸入＋期間彙總） ---------- */
 /* 各店費率（每張卷）：direct＝售卷人直領、pool＝撥進當天共享池的金額。
@@ -2104,6 +2246,7 @@ function exportFull(){
 function updateStoreLabel(){
   var el = $("store-label"); if (el) el.textContent = configured ? storeName(cfg.store || "一店") : t("storeNotSet");
   var ckb = $("ck-block"); if (ckb) ckb.style.display = (configured && cfg.store === "二店") ? "" : "none";
+  var fc = $("floatCard"); if (fc) fc.style.display = (configured && cfg.store === "二店") ? "none" : "";
 }
 function saveSetup(){
   cfg.store = $("s-store").value;
