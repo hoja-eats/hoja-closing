@@ -730,6 +730,9 @@ var I18N = {
   kpiLaborPct:{zh:"人事成本率 Labor %",en:"Labor %"},
   kpiLaborDays:{zh:"有資料 {n} 天",en:"{n} days with data"},
   kpiLaborBase:{zh:"配對營業額 {amt}",en:"on sales {amt}"},
+  kpiFood:{zh:"食材成本合計 Food",en:"Food Cost"},
+  kpiFoodPct:{zh:"食材成本率 Food %",en:"Food %"},
+  kpiFoodWeeks:{zh:"涵蓋 {n} 週採購",en:"{n} weeks of purchases"},
   thLabor:{zh:"人事成本",en:"Labor"},
   thLaborPct:{zh:"人事%",en:"Labor %"},
   laborBandTitle:{zh:"👥 人事成本 · 本期間",en:"👥 Labor Cost · This Period"},
@@ -1515,6 +1518,24 @@ function renderAdmin(){
   var lpLabor = 0, lpNet = 0;
   lrows.forEach(function(l){ var rec = null; rows.forEach(function(r){ if (r.date === l.date) rec = r; }); if (rec){ lpLabor = round2(lpLabor + (parseFloat(l.laborCost)||0)); lpNet = round2(lpNet + (parseFloat(rec.netSales)||0)); } });
   var anyProv = lrows.some(function(l){ return l.status === "暫定"; });
+  /* 食材成本（週結資料）：涵蓋所選期間的週次採購合計；% 以相同週次的營業額配對（同 Prime Cost 口徑） */
+  var rgStart = "", rgEnd = "", rgToday = torontoTodayStr();
+  if (rangeDays === "t"){ rgStart = rgToday; rgEnd = rgToday; }
+  else if (rangeDays === "y"){ rgStart = isoAddDays(rgToday, -1); rgEnd = rgStart; }
+  else if (rangeDays === "c"){ rgStart = $("adm-from").value || ""; rgEnd = $("adm-to").value || ""; }
+  else if (rangeDays === 0){ rgStart = ""; rgEnd = ""; }
+  else { rgStart = isoAddDays(rgToday, -(rangeDays - 1)); rgEnd = rgToday; }
+  var fFood = 0, fWeeks = 0, fNet = 0, fWeekSet = {};
+  (allFood || []).filter(ownStore).forEach(function(f){
+    var ws = f.weekStart || ""; if (!ws) return;
+    var we = isoAddDays(ws, 6);
+    if (rgStart && we < rgStart) return;
+    if (rgEnd && ws > rgEnd) return;
+    fFood = round2(fFood + (parseFloat(f.purchases) || 0)); fWeeks++; fWeekSet[ws] = true;
+  });
+  if (fWeeks){
+    allRecords.filter(ownStore).forEach(function(r){ if (fWeekSet[weekKeyOf(r.date)]) fNet = round2(fNet + (parseFloat(r.netSales) || 0)); });
+  }
   var band = $("admin-labor-band");
   if (lrows.length){
     band.style.display = "block";
@@ -1562,7 +1583,9 @@ function renderAdmin(){
     kpi(t("kpiCardTips"), money(cardTips), t("kpiEnv", { amt: money(env) })) +
     kpi(t("kpiDiffDays"), t("kpiDays", { n: diffDays }), diffDays? t("kpiDiffWarn") : t("kpiDiffOk")) +
     kpiHot(t("kpiLabor"), money(lpLabor), t("kpiLaborDays", { n: lrows.length })) +
-    kpiHot(t("kpiLaborPct"), lpNet > 0 ? (lpLabor / lpNet * 100).toFixed(1) + "%" : "—", t("kpiLaborBase", { amt: money(lpNet) }));
+    kpiHot(t("kpiLaborPct"), lpNet > 0 ? (lpLabor / lpNet * 100).toFixed(1) + "%" : "—", t("kpiLaborBase", { amt: money(lpNet) })) +
+    kpiHot(t("kpiFood"), money(fFood), t("kpiFoodWeeks", { n: fWeeks })) +
+    kpiHot(t("kpiFoodPct"), (fWeeks && fNet > 0) ? (fFood / fNet * 100).toFixed(1) + "%" : "—", t("kpiLaborBase", { amt: money(fNet) }));
   // chart
   var max = Math.max.apply(null, rows.map(function(r){ return parseFloat(r.netSales)||0; }).concat([1]));
   $("chart-sales").innerHTML = rows.length ? rows.map(function(r){
