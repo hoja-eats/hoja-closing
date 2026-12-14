@@ -35,6 +35,8 @@
   .tabs button{flex:1; border:1px solid rgba(255,255,255,.45); background:rgba(255,255,255,.12); color:#fff;
     padding:8px 0; border-radius:999px; font-size:14.5px; font-weight:600; cursor:pointer;}
   .tabs button.on{background:#fff; color:var(--red-dark);}
+  .mgrbtn{display:block; width:100%; margin-top:8px; border:none; background:var(--gold); color:#3a2c07;
+    padding:9px 0; border-radius:999px; font-size:15px; font-weight:700; cursor:pointer;}
   .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-top:14px;
     box-shadow:0 1px 3px rgba(60,30,20,.05);}
   .card h2{margin:0 0 4px; font-size:16.5px; color:var(--red-dark); display:flex; align-items:center; gap:8px;}
@@ -157,6 +159,7 @@
       <button id="tab-entry" class="on" onclick="showView('entry')" data-i18n="tabEntry">📝 收店報表</button>
       <button id="tab-setup" onclick="showView('setup')" data-i18n="tabSetup">⚙️ 設定</button>
     </div>
+    <button class="mgrbtn" id="btn-manager-link" onclick="location.href='manager.html'" data-i18n="tabManager">📊 店長後台 →</button>
   </header>
 
   <!-- ============ 開店點算 ============ -->
@@ -520,6 +523,7 @@ var I18N = {
   tabEntry:{zh:"📝 收店報表",en:"📝 Closing Report"},
   tabAdmin:{zh:"📊 後台分析",en:"📊 Dashboard"},
   tabSetup:{zh:"⚙️ 設定",en:"⚙️ Settings"},
+  tabManager:{zh:"📊 店長後台 →",en:"📊 Manager Dashboard →"},
   openingTitle:{zh:"🌅 開店現金點算表",en:"🌅 Opening Cash Count"},
   openingHint:{zh:"開店人員早上點算收銀機（Cashier）現金，輸入每種面額的張數／個數。送出後，金額會自動帶入「收店報表」的開早現金金額。",en:"In the morning, count the cash in the register and enter the number of bills / coins for each denomination. After you submit, the total is carried into the Closing Report as Opening Cash."},
   lblDate:{zh:"日期 Date",en:"Date"},
