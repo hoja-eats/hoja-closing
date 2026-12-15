@@ -286,6 +286,13 @@
       <textarea id="f-notes" rows="3" data-i18n-ph="phNotes" placeholder="例：今晚少 $20，已重數兩次"></textarea>
     </div>
 
+    <div class="card">
+      <label style="display:flex; align-items:flex-start; gap:10px; cursor:pointer; margin:0;">
+        <input type="checkbox" id="f-receipts" style="width:26px; height:26px; flex:none; margin-top:1px;">
+        <span style="font-size:17px; font-weight:700; line-height:1.35;"><span data-i18n="receiptsQ">今天的廠商收據都掃描了嗎？</span><br><small class="muted" style="font-weight:400;">Have all of today's vendor receipts been scanned?</small></span>
+      </label>
+    </div>
+
     <button class="btn" id="btn-submit" onclick="submitForm()" data-i18n="btnSubmit">送出今日結帳 ✓</button>
     <div class="hint" style="text-align:center" id="sync-note"></div>
   </section>
@@ -683,6 +690,8 @@ var I18N = {
   needAmounts:{zh:"還沒有輸入任何金額喔",en:"No amounts entered yet"},
   needCounts:{zh:"還沒有輸入任何張數喔",en:"No counts entered yet"},
   needServer:{zh:"請填結帳人姓名",en:"Please enter the closer's name"},
+  receiptsQ:{zh:"今天的廠商收據都掃描了嗎？",en:"Have all of today's vendor receipts been scanned?"},
+  needReceipts:{zh:"請先勾選確認：今天的廠商收據都掃描了",en:"Please tick the box to confirm today's vendor receipts have all been scanned"},
   needCounter:{zh:"請填點算人姓名",en:"Please enter who counted"},
   submitting:{zh:"送出中…",en:"Submitting…"},
   syncFailToast:{zh:"已存在本機；雲端同步失敗，請檢查網路或設定",en:"Saved on this device; cloud sync failed — please check the network or settings"},
@@ -987,6 +996,7 @@ function collectRecord(){
 
     zPhoto: zPhotoName || "",
     zScanned: zScanned ? 1 : "",
+    receiptsScanned: $("f-receipts").checked,
     submittedAt: new Date().toISOString()
   };
   return rec;
@@ -1082,6 +1092,7 @@ function submitForm(){
   var rec = collectRecord();
   if (!rec.date){ toast(t("needDate")); return; }
   if (!rec.server){ toast(t("needServer")); return; }
+  if (!rec.receiptsScanned){ toast(t("needReceipts")); return; }
   if (rec.tillTotal <= 0 && rec.netSales <= 0){ toast(t("needAmounts")); return; }
   upsertLocal(rec);
   clearDraft();
@@ -1125,7 +1136,7 @@ function saveDraft(){
     if (v !== "" && !(/s$/.test(id) && v === "1")) any = true;
   });
   if (!any){ clearDraft(); return; }
-  try{ storeSet(LS_DRAFT, JSON.stringify({ store: cfg.store, date: fd.value, vals: vals, zPhoto: zPhotoName || "", zScanned: zScanned ? 1 : "", ts: Date.now() })); }catch(e){}
+  try{ storeSet(LS_DRAFT, JSON.stringify({ store: cfg.store, date: fd.value, vals: vals, zPhoto: zPhotoName || "", zScanned: zScanned ? 1 : "", receipts: ($("f-receipts") && $("f-receipts").checked) ? 1 : "", ts: Date.now() })); }catch(e){}
 }
 function loadDraft(){
   try{ var d = JSON.parse(storeGet(LS_DRAFT) || "null"); return (d && d.vals) ? d : null; }catch(e){ return null; }
@@ -1136,6 +1147,7 @@ function applyDraft(d){
     var el = $(id); if (el && d.vals[id] !== undefined) el.value = d.vals[id];
   });
   if (d.zPhoto){ zPhotoName = d.zPhoto; zScanned = !!d.zScanned; }
+  var rcb = $("f-receipts"); if (rcb) rcb.checked = !!d.receipts;
   if (zScanned){
     ["f-netsales","f-cashsales","f-cardsales","f-cardtips","f-takeout","f-ck"].forEach(function(id){
       var el = $(id); if (el && el.value !== "") el.classList.add("scanned");
@@ -1147,7 +1159,7 @@ function applyDraft(d){
 var _draftTimer = null;
 function scheduleDraft(){ if (_draftTimer) clearTimeout(_draftTimer); _draftTimer = setTimeout(saveDraft, 250); }
 document.addEventListener("input", function(e){ if (e.target && e.target.id && draftFieldIds().indexOf(e.target.id) >= 0) scheduleDraft(); });
-document.addEventListener("change", function(e){ if (e.target && e.target.id && draftFieldIds().indexOf(e.target.id) >= 0) scheduleDraft(); });
+document.addEventListener("change", function(e){ if (e.target && e.target.id && (draftFieldIds().indexOf(e.target.id) >= 0 || e.target.id === "f-receipts")) scheduleDraft(); });
 document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "hidden") saveDraft(); });
 window.addEventListener("pagehide", function(){ saveDraft(); });
 
@@ -1249,6 +1261,7 @@ function findRecord(date){
 function setVal(id, v){ $(id).value = (v === null || v === undefined) ? "" : v; }
 function fillEntryForm(rec){
   setVal("f-server", rec.server || "");
+  var rcb2 = $("f-receipts"); if (rcb2) rcb2.checked = (rec.receiptsScanned === true || rec.receiptsScanned === 1 || String(rec.receiptsScanned).toLowerCase() === "true" || rec.receiptsScanned === "是");
   setVal("f-notes", rec.notes || "");
   DENOMS.forEach(function(d, i){ setVal("dn-"+i, rec.counts ? (rec.counts[d] || "") : ""); });
   DENOMS.forEach(function(d, i){ setVal("fd-"+i, rec.floatCounts ? (rec.floatCounts[d] || "") : ""); });
@@ -1280,6 +1293,7 @@ function clearEntryForm(){
   ["f-c1n","f-c2n","f-c3n","f-notes"].forEach(function(id){ setVal(id, ""); });
   ["f-c1s","f-c2s","f-c3s"].forEach(function(id){ setVal(id, "1"); });
   zPhotoName = ""; zScanned = false;
+  var rcb3 = $("f-receipts"); if (rcb3) rcb3.checked = false;
   ["f-netsales","f-cashsales","f-cardsales","f-cardtips","f-takeout","f-ck"].forEach(function(id){ var el = $(id); if (el) el.classList.remove("scanned"); });
   var zs = $("zscan-status"); if (zs){ zs.textContent = ""; zs.style.display = "none"; }
 }
