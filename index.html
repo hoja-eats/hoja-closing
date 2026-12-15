@@ -718,6 +718,16 @@ var I18N = {
   envCountHint:{zh:"把要放進信封的現金逐面額數一次，金額一定要對等：合計須等於上方 Envelope Cash；對不上先重數一次，差額會註記在紀錄上。",en:"Count the cash going into the envelope by denomination. The amounts must match exactly: the total must equal the Envelope Cash above. If it doesn't, recount once. Any difference is noted on the record."},
   envCountTotalLbl:{zh:"點算合計",en:"Counted Total"},
   envCountLbl:{zh:"Envelope 點算",en:"Envelope Count"},
+  ddTillCount:{zh:"收銀機點算",en:"Till Count"},
+  ddFloatCount:{zh:"留底點算",en:"Float Count"},
+  ddZTitle:{zh:"Z 報表照片",en:"Z Report Photo"},
+  ddTotal:{zh:"合計",en:"Total"},
+  ddRecorded:{zh:"紀錄合計",en:"Recorded total"},
+  ddNoCounts:{zh:"無點算資料",en:"No count data"},
+  ddZView:{zh:"查看 Z 報表照片",en:"View Z Report photo"},
+  ddZNone:{zh:"無 Z 照片",en:"No Z photo"},
+  ddZLoading:{zh:"載入照片中…",en:"Loading photo…"},
+  ddZFail:{zh:"照片載入失敗，請重試",en:"Could not load the photo — please retry"},
   envOk:{zh:"✓ Envelope 點算相符",en:"✓ Envelope count matches"},
   envRound:{zh:"✓ Envelope 點算相符（差 {amt} 為 rounding 差異，免追）",en:"✓ Envelope count matches (the {amt} difference is rounding — no follow-up needed)"},
   envShort:{zh:"點算少 {amt}（與 Envelope Cash 不符）",en:"Counted {amt} less than Envelope Cash"},
@@ -1526,6 +1536,81 @@ function payoutCell(r){ var tot = claimsTotal(r); if (tot === 0) return "<td>—
 function payoutSumCell(rs){ var s = 0; rs.forEach(function(r){ s += claimsTotal(r); }); s = round2(s); return "<td>" + (s === 0 ? "—" : money(s)) + "</td>"; }
 
 function ownStore(r){ return !r.store || r.store === cfg.store; }
+var dayDetailOpen = {};
+var zPhotoCache = {};
+function denomLabel(d){ return d >= 1 ? "$" + d : Math.round(d * 100) + "¢"; }
+function denomGroupHtml(title, counts, recTotal){
+  var rowsHtml = "", total = 0, any = false;
+  if (counts){
+    DENOMS.forEach(function(d){
+      var c = parseFloat(counts[d]) || 0;
+      if (c > 0){
+        any = true;
+        var sub = round2(d * c);
+        total = round2(total + sub);
+        rowsHtml += '<div style="display:flex;justify-content:space-between;gap:14px"><span>' + denomLabel(d) + " × " + c + '</span><span>' + money(sub) + "</span></div>";
+      }
+    });
+  }
+  var head = '<div style="min-width:150px"><div style="font-weight:700;margin-bottom:4px">' + title + "</div>";
+  if (!any) return head + '<div class="muted">' + t("ddNoCounts") + "</div></div>";
+  var tot = '<div style="display:flex;justify-content:space-between;gap:14px;border-top:1px solid rgba(127,127,127,.35);margin-top:3px;padding-top:3px;font-weight:700"><span>' + t("ddTotal") + "</span><span>" + money(total) + "</span></div>";
+  var rt = parseFloat(recTotal);
+  var note = "";
+  if (!isNaN(rt) && Math.abs(rt - total) > 0.001) note = '<div style="color:var(--bad);font-weight:700;font-size:12px">' + t("ddRecorded") + " " + money(rt) + "</div>";
+  return head + rowsHtml + tot + note + "</div>";
+}
+function dayDetailRowHtml(r, ridx){
+  var key = (r.store || "") + "|" + r.date;
+  var zp;
+  if (r.zPhoto){
+    var nm = String(r.zPhoto).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+    zp = '<button class="btn ghost" style="padding:6px 12px" data-photo="' + nm + '" onclick="loadZPhoto(this)">' + t("ddZView") + '</button><div class="dd-zimg" style="margin-top:8px"></div>';
+  } else {
+    zp = '<span class="muted">' + t("ddZNone") + "</span>";
+  }
+  var inner = '<div style="display:flex;flex-wrap:wrap;gap:10px 22px;align-items:flex-start">' +
+    denomGroupHtml(t("ddTillCount"), r.counts, r.tillTotal) +
+    denomGroupHtml(t("envCountLbl"), r.envCounts, r.envTotal) +
+    denomGroupHtml(t("ddFloatCount"), r.floatCounts, r.floatTotal) +
+    '<div style="min-width:170px"><div style="font-weight:700;margin-bottom:4px">' + t("ddZTitle") + "</div>" + zp + "</div></div>";
+  return '<tr id="ddrow' + ridx + '"' + (dayDetailOpen[key] ? "" : ' style="display:none"') + '><td colspan="20" style="background:rgba(127,127,127,.06)">' + inner + "</td></tr>";
+}
+function toggleDayDetail(key, ridx){
+  var row = document.getElementById("ddrow" + ridx);
+  if (!row) return;
+  var open = row.style.display === "none";
+  row.style.display = open ? "" : "none";
+  dayDetailOpen[key] = open;
+  var ar = document.getElementById("ddarr" + ridx);
+  if (ar) ar.textContent = (open ? "▾" : "▸") + ar.textContent.slice(1);
+}
+function loadZPhoto(btn){
+  var name = btn.getAttribute ? (btn.getAttribute("data-photo") || "") : "";
+  var box = btn.parentNode && btn.parentNode.querySelector ? btn.parentNode.querySelector(".dd-zimg") : null;
+  if (!box) return;
+  if (name && zPhotoCache[name]){
+    box.innerHTML = '<img src="' + zPhotoCache[name] + '" alt="Z Report" style="max-width:100%;border-radius:8px">';
+    btn.style.display = "none";
+    return;
+  }
+  btn.disabled = true;
+  box.innerHTML = '<span class="muted">' + t("ddZLoading") + "</span>";
+  postRaw({ pin: cfg.pin, type: "zphoto", photo: name }).then(function(j){
+    if (j && j.ok && j.image){
+      var url = "data:" + (j.mime || "image/jpeg") + ";base64," + j.image;
+      if (name) zPhotoCache[name] = url;
+      box.innerHTML = '<img src="' + url + '" alt="Z Report" style="max-width:100%;border-radius:8px">';
+      btn.style.display = "none";
+    } else {
+      btn.disabled = false;
+      box.innerHTML = '<span style="color:var(--bad)">' + t("ddZFail") + "</span>";
+    }
+  }).catch(function(){
+    btn.disabled = false;
+    box.innerHTML = '<span style="color:var(--bad)">' + t("ddZFail") + "</span>";
+  });
+}
 function renderAdmin(){
   renderPetty();
   renderTipsDist();
@@ -1616,7 +1701,7 @@ function renderAdmin(){
   var openMap = {};
   allOpenings.forEach(function(o){ openMap[(o.store||"") + "|" + o.date] = o; });
   var th = "<tr><th>"+t("thStore")+"</th><th>"+t("thDate")+"</th><th>"+t("thOpenCash")+"</th><th>"+t("thNet")+"</th><th>"+t("thLabor")+"</th><th>"+t("thLaborPct")+"</th><th>"+t("thCash")+"</th><th>"+t("thPayout")+"</th><th>"+t("thCard")+"</th><th>"+t("thTakeout")+"</th><th class=\"ckcol\">"+t("thCk")+"</th><th>Cash Tips</th><th>Card Tips</th><th>Tips%</th><th>"+t("thDiff")+"</th><th>"+t("floatTotalLbl")+"</th><th>"+t("envCountLbl")+"</th><th>"+t("thEnv")+"</th><th>"+t("thServer")+"</th><th>"+t("thNotes")+"</th></tr>";
-  var tb = rows.slice().reverse().map(function(r){
+  var tb = rows.slice().reverse().map(function(r, ridx){
     var o = openMap[(r.store||"") + "|" + r.date];
     var oc = "—";
     if (o){ var ot = parseFloat(o.total)||0;
@@ -1631,7 +1716,7 @@ function renderAdmin(){
     var ftN = parseFloat(r.floatTotal);
     var ft = (r.floatTotal === undefined || r.floatTotal === null || r.floatTotal === "" || !ftN) ? "—" :
       (Math.abs(ftN - FLOAT_AMT) > 0.001 ? '<span style="color:var(--bad);font-weight:700">'+money(ftN)+"</span>" : money(ftN));
-    return "<tr><td>"+storeName(r.store||"")+"</td><td>"+r.date.slice(5)+" "+(r.weekday||"")+"</td><td>"+oc+"</td><td>"+money(r.netSales)+"</td><td>"+lCell+"</td><td>"+lpCell+"</td><td>"+money(r.cashSales)+"</td>"+payoutCell(r)+"<td>"+money(r.cardSales)+"</td><td>"+money(r.takeout)+"</td><td class=\"ckcol\">"+((parseFloat(r.ckSales)||0) > 0 ? money(r.ckSales) : "—")+"</td><td>"+money(r.cashTips)+"</td><td>"+money(r.cardTips)+"</td><td>"+((parseFloat(r.tipsPct)||0)*100).toFixed(1)+"%</td><td>"+((parseFloat(r.openDiff)||0)!==0 ? money(r.openDiff) : "—")+"</td><td>"+ft+"</td><td>"+ec+"</td><td>"+money(r.envelope)+"</td><td>"+(r.server||"")+"</td><td class=\"notes-cell\">"+(r.notes ? String(r.notes).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;") : "—")+"</td></tr>";
+    return "<tr><td>"+storeName(r.store||"")+"</td><td><span id=\"ddarr"+ridx+"\" style=\"cursor:pointer;white-space:nowrap\" onclick=\"toggleDayDetail('"+((r.store||"")+"|"+r.date)+"', "+ridx+")\">"+(dayDetailOpen[(r.store||"")+"|"+r.date] ? "▾ " : "▸ ")+r.date.slice(5)+" "+(r.weekday||"")+"</span></td><td>"+oc+"</td><td>"+money(r.netSales)+"</td><td>"+lCell+"</td><td>"+lpCell+"</td><td>"+money(r.cashSales)+"</td>"+payoutCell(r)+"<td>"+money(r.cardSales)+"</td><td>"+money(r.takeout)+"</td><td class=\"ckcol\">"+((parseFloat(r.ckSales)||0) > 0 ? money(r.ckSales) : "—")+"</td><td>"+money(r.cashTips)+"</td><td>"+money(r.cardTips)+"</td><td>"+((parseFloat(r.tipsPct)||0)*100).toFixed(1)+"%</td><td>"+((parseFloat(r.openDiff)||0)!==0 ? money(r.openDiff) : "—")+"</td><td>"+ft+"</td><td>"+ec+"</td><td>"+money(r.envelope)+"</td><td>"+(r.server||"")+"</td><td class=\"notes-cell\">"+(r.notes ? String(r.notes).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;") : "—")+"</td></tr>" + dayDetailRowHtml(r, ridx);
   }).join("");
   $("tbl-days").innerHTML = th + tb;
   // weekly table (Sun-Sat)
