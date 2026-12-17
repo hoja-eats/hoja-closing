@@ -417,6 +417,17 @@
         <div class="scrollx"><table class="dt" id="tbl-dist"></table></div>
       </div>
 
+      <div class="card" id="inv-card">
+        <h2><span>📦 店內庫存</span><span class="en">Store Inventory</span></h2>
+        <div class="row" style="margin:6px 0; justify-content:space-between; align-items:center">
+          <span class="hint" id="inv-meta">—</span>
+          <button onclick="loadStoreInventory()" style="padding:8px 12px">↻ 重新整理</button>
+        </div>
+        <div class="flag" id="inv-flag"></div>
+        <div id="inv-body"></div>
+        <div class="hint">員工在叫貨 App 點貨送出後，這裡就會更新（打開後台或按「重新整理」即是最新數字，不用等每週快照）。庫存低於基準量或為 0 會標紅。</div>
+      </div>
+
       <div class="card">
         <h2 data-i18n="exportTitle">⬇️ 匯出</h2>
         <button class="btn ghost" onclick="exportWeekly()" data-i18n="btnExpWeekly">匯出週表 CSV（日期／Cash／Credit／Other）</button>
@@ -1529,7 +1540,73 @@ function addPetty(){
     loadAdmin();
   }).catch(function(){ btn.disabled = false; pettyFlag(t("pettyAddFail"), "bad"); });
 }
+/* ---------- 店內庫存（叫貨後端 par + latest_counts 合併，2026-12-17 Erica 指示） ----------
+   唯讀：以 par 列為骨架，對上 latest_counts 的最新點貨量；打開後台／按重新整理即最新。 */
+var ORDER_EXEC_URL = "https://script.google.com/macros/s/AKfycbxCz9IhN7iF26NuFToZo6-8r2AI0IwHrUeXxadAuL3yYZBDB8pT7oUgRZZCZH5uKCah/exec";
+var INV_VENDOR_NAMES = { PM:"邦記", CL:"佳利", SX:"松盛", KW:"華隆", FU:"FoodsUp", VL:"威力", HT:"華泰", BM:"榮進", HX:"華夏", BK:"曼谷", S2:"中央廚房", UO:"合一", KH:"國華", WH:"文豪", TBD:"待確認" };
+function invFmtNum(x){ if (x === null || x === undefined || x === "") return "—"; var n = parseFloat(x); return isNaN(n) ? "—" : String(n); }
+function invFmtAt(at){ if (!at) return ""; var m = String(at).match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/); return m ? (m[2] + "-" + m[3] + " " + m[4] + ":" + m[5]) : String(at); }
+function mergeInventory(parRows, counts){
+  counts = counts || {};
+  var groups = [], gmap = {}, latestAt = "";
+  (parRows || []).forEach(function(r){
+    var v = r.vendor || "";
+    if (!gmap[v]){ gmap[v] = { vendor: v, rows: [] }; groups.push(gmap[v]); }
+    var c = counts[v + "|" + r.item];
+    var has = !!(c && c.onhand !== "" && c.onhand !== null && c.onhand !== undefined);
+    var row = { item: r.item, unit: r.unit || "",
+      par: (r.par === "" || r.par === null || r.par === undefined) ? null : parseFloat(r.par),
+      onhand: has ? parseFloat(c.onhand) : null,
+      by: has ? (c.by || "") : "", at: has ? (c.at || "") : "" };
+    if (row.at && row.at > latestAt) latestAt = row.at;
+    gmap[v].rows.push(row);
+  });
+  return { groups: groups, latestAt: latestAt };
+}
+function renderStoreInventory(merged){
+  var html = "";
+  merged.groups.forEach(function(g){
+    var vname = INV_VENDOR_NAMES[g.vendor] || g.vendor;
+    html += '<h3 style="margin:14px 0 4px">' + esc(vname) + ' <small style="color:var(--muted)">' + esc(g.vendor) + '</small></h3>';
+    html += '<div class="scrollx"><table class="dt"><tr><th>品項</th><th>單位</th><th>基準量</th><th>目前庫存</th><th>最後點貨</th></tr>';
+    g.rows.forEach(function(r){
+      var low = (r.onhand !== null) && (r.onhand === 0 || (r.par !== null && r.onhand < r.par));
+      var stock = r.onhand === null ? "—" : ('<span' + (low ? ' style="color:#b91c1c;font-weight:700"' : '') + '>' + invFmtNum(r.onhand) + '</span>');
+      var last = r.at ? (invFmtAt(r.at) + (r.by ? " · " + esc(r.by) : "")) : "—";
+      html += '<tr><td>' + esc(r.item) + '</td><td>' + esc(r.unit) + '</td><td>' + invFmtNum(r.par) + '</td><td>' + stock + '</td><td>' + last + '</td></tr>';
+    });
+    html += '</table></div>';
+  });
+  $("inv-body").innerHTML = html || '<div class="hint">尚無 par 設定資料。</div>';
+  $("inv-meta").textContent = merged.latestAt ? ("資料時間：" + invFmtAt(merged.latestAt) + "（最新一筆點貨）") : "尚無點貨紀錄";
+}
+function loadStoreInventory(){
+  var body = $("inv-body"); if (!body) return;
+  var flag = $("inv-flag"), meta = $("inv-meta");
+  var store = (SESSION_WHO && SESSION_WHO.store) || cfg.store;
+  meta.textContent = "載入中…"; flag.textContent = ""; flag.className = "flag";
+  function getJ(url){ return fetch(url).then(function(r){ return r.json(); }); }
+  var qs = "&store=" + encodeURIComponent(store);
+  Promise.all([
+    getJ(ORDER_EXEC_URL + "?type=par" + qs).catch(function(){ return null; }),
+    getJ(ORDER_EXEC_URL + "?type=latest_counts" + qs).catch(function(){ return null; })
+  ]).then(function(res){
+    var parJ = res[0], cntJ = res[1];
+    if (!parJ || !parJ.ok || !parJ.par){
+      flag.className = "flag bad"; flag.textContent = "店內庫存載入失敗，請按「重新整理」重試。";
+      body.innerHTML = ""; meta.textContent = "—"; return;
+    }
+    var counts = (cntJ && cntJ.ok && cntJ.counts) ? cntJ.counts : null;
+    renderStoreInventory(mergeInventory(parJ.par, counts));
+    if (!counts){ flag.className = "flag warn"; flag.textContent = "點貨資料暫時抓不到，先顯示基準量；庫存數字稍後再按重新整理。"; }
+  }).catch(function(){
+    flag.className = "flag bad"; flag.textContent = "店內庫存載入失敗，請按「重新整理」重試。";
+    meta.textContent = "—";
+  });
+}
+
 function loadAdmin(){
+  loadStoreInventory();
   $("admin-note").textContent = t("adminLoading");
   if (cfg.endpoint){
     jsonpGet(cfg.endpoint + "?pin=" + encodeURIComponent(cfg.pin)).then(function(j){
