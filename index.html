@@ -144,6 +144,30 @@
     .denom .face{width:76px; font-size:17px;}
     .denom .amt{width:104px; font-size:17px;}
   }
+
+  /* ===== 2026-12-18 分頁改版：後台分析分頁 ===== */
+  .htab-bar{position:sticky; top:var(--hdrh,0px); z-index:15; display:flex; gap:8px; background:var(--bg); padding:10px 0 8px; margin-top:4px;}
+  .htab-bar button{flex:1; padding:11px 0; border-radius:10px; border:1.5px solid var(--line); background:#fff; font-size:15px; font-weight:700; cursor:pointer; color:var(--ink);}
+  .htab-bar button.on{background:var(--red); border-color:var(--red); color:#fff;}
+  .htab-panel[hidden]{display:none;}
+  .htab-panel.on{animation:htabfade .35s ease;}
+  @keyframes htabfade{from{opacity:0} to{opacity:1}}
+  @media (prefers-reduced-motion: reduce){ .htab-panel.on{animation:none;} }
+  /* ===== 2026-12-18 結帳輸入美化：今日摘要列（唯讀鏡像）＋送出列固定底部 ===== */
+  #entry-sumbar{position:sticky; top:var(--hdrh,0px); z-index:14; display:flex; gap:10px; background:var(--red-soft); border:1.5px solid var(--red); border-radius:12px; padding:9px 14px; margin-top:12px; font-variant-numeric:tabular-nums;}
+  #entry-sumbar .esb-item{flex:1; display:flex; justify-content:space-between; align-items:baseline; gap:8px;}
+  #entry-sumbar .esb-k{font-size:13px; color:var(--red-dark); font-weight:700;}
+  #entry-sumbar .esb-v{font-size:18px; font-weight:800; color:var(--red-dark);}
+  #entry-submit-bar{position:sticky; bottom:0; z-index:14; background:var(--bg); padding:8px 0 10px;}
+  #entry-submit-bar .btn{margin-top:6px; padding:17px; font-size:18px;}
+  #view-entry .card{margin-top:16px; padding:16px 18px;}
+  #view-entry .denom{padding:9px 0;}
+  #view-entry .denom input{padding:11px 6px;}
+  #view-entry .rowline{padding:8px 0;}
+  @media (min-width:900px){
+    #entry-sumbar{grid-column:1 / -1;}
+    #entry-submit-bar{grid-column:1 / -1;}
+  }
 #tbl-days.no-ck .ckcol, #tbl-weeks.no-ck .ckcol{display:none}
 </style>
 </head>
@@ -185,6 +209,10 @@
 
   <!-- ============ 收店報表 ============ -->
   <section id="view-entry" class="view on">
+    <aside id="entry-sumbar">
+      <span class="esb-item"><span class="esb-k">淨營業額 Net Sales</span><span class="esb-v" id="esb-netsales">—</span></span>
+      <span class="esb-item"><span class="esb-k">開早差額 Opening Diff</span><span class="esb-v" id="esb-opendiff">—</span></span>
+    </aside>
     <div class="card">
       <h2 data-i18n="dateServerTitle">📅 日期與結帳人</h2>
       <div class="grid2">
@@ -293,8 +321,10 @@
       </label>
     </div>
 
-    <button class="btn" id="btn-submit" onclick="submitForm()" data-i18n="btnSubmit">送出今日結帳 ✓</button>
-    <div class="hint" style="text-align:center" id="sync-note"></div>
+    <div id="entry-submit-bar">
+      <button class="btn" id="btn-submit" onclick="submitForm()" data-i18n="btnSubmit">送出今日結帳 ✓</button>
+      <div class="hint" style="text-align:center" id="sync-note"></div>
+    </div>
   </section>
 
   <!-- ============ 後台分析 ============ -->
@@ -324,6 +354,14 @@
       <div class="labor-hero prime-hero" id="admin-prime-band" style="display:none"></div>
       <div class="kpis" id="kpis"></div>
 
+      <div class="htab-bar" id="atab-bar" role="tablist">
+        <button id="atab-sales" class="on" role="tab" aria-selected="true" onclick="showAdminTab('sales')">📈 營業</button>
+        <button id="atab-cash" role="tab" aria-selected="false" onclick="showAdminTab('cash')">💰 現金・小費</button>
+        <button id="atab-hr" role="tab" aria-selected="false" onclick="showAdminTab('hr')">👥 人事</button>
+        <button id="atab-export" role="tab" aria-selected="false" onclick="showAdminTab('export')">⬇️ 匯出</button>
+      </div>
+
+      <div class="htab-panel on" id="atab-panel-sales" role="tabpanel">
       <div class="card">
         <h2><span data-i18n="chartTitle">📈 每日淨營業額</span> <span class="en">Net Sales</span></h2>
         <div id="chart-sales"></div>
@@ -339,12 +377,52 @@
         <div class="scrollx"><table class="dt" id="tbl-weeks"></table></div>
         <div class="hint" data-i18n="weeksHint">「現金總結算」＝當週每日 Envelope Cash 合計（袋中現金總額）。實際存入銀行＝現金總結算 − 該週現金小費（現金小費留在店裡發放），金額見下方「每週應存入現金與小費」表；週「領出給店長」金額可對照銀行每週提領的小費金額。</div>
       </div>
+      </div>
 
+      <div class="htab-panel" id="atab-panel-cash" role="tabpanel" hidden>
       <div class="card">
         <h2><span data-i18n="depTitle">💰 每週應存入現金與小費（週日–週六）</span><span class="en">Deposit &amp; Tips</span></h2>
         <div class="scrollx"><table class="dt" id="tbl-deposit"></table></div>
         <div class="hint" data-i18n="depHint">「袋中現金」＝當週每日 Envelope 合計；「應存入銀行」＝袋中現金 − 現金小費（現金小費留在店裡直接發放，不存入銀行）。金額已四捨五入至最近的 $0.05（配合現金面額），與實際存入金額一致。「領出給店長」＝總公司從戶頭領出交給店長的淨額＝小費合計的 95%（主管 10%＋員工 85%）−現金小費。</div>
-        <h2 style="margin-top:18px"><span data-i18n="empTitle">👥 員工時數對照</span><span class="en">Employee Hours</span></h2>
+      </div>
+
+      <div class="card" id="dist-card">
+        <h2><span data-i18n="distTitle">💰 小費分配表</span><span class="en">Tips Distribution</span></h2>
+        <div class="hint" data-i18n="distHint">已定案週次 · 金額與紙本簽收表一致</div>
+        <label class="lbl" data-i18n="pettyStore" id="dist-store-lbl" style="display:none">店別</label>
+        <select id="dist-store" style="display:none" onchange="renderTipsDist()"></select>
+        <div class="row" style="margin:6px 0">
+          <label class="hint"><span data-i18n="empWeekLbl">週別</span> <select id="dist-week" onchange="renderTipsDist()"></select></label>
+        </div>
+        <div class="scrollx"><table class="dt" id="tbl-dist"></table></div>
+      </div>
+
+      <div class="card" id="petty-card">
+        <h2><span data-i18n="pettyTitle">🧾 Petty Cash 零用金</span><span class="en">Petty Cash</span></h2>
+        <div class="hint" data-i18n="pettyHint2">這裡記的是獨立的零用金帳，和收銀機分開記。員工請款（從收銀機拿現金買東西）請填結帳表的「請款」欄，不要記在這裡。餘額低於 $100，系統會自動通知 Erica。</div>
+        <div class="rowline total"><span class="k"><span data-i18n="pettyBal">目前餘額</span> <small id="petty-store-name"></small></span><span class="v" id="petty-balance">—</span></div>
+        <div class="flag" id="petty-low-flag"></div>
+        <div id="petty-admin-balances" style="margin:4px 0"></div>
+        <label class="lbl" data-i18n="pettyStore" id="petty-store-lbl" style="display:none">店別</label>
+        <select id="petty-store" style="display:none" onchange="renderPetty()"></select>
+        <label class="lbl" data-i18n="pettyDate">日期</label>
+        <input type="date" id="petty-date">
+        <label class="lbl" data-i18n="pettyKind">類型</label>
+        <select id="petty-kind"><option value="支出" data-i18n="pettyKindOut">支出</option><option value="收入" data-i18n="pettyKindIn">收入（補充）</option></select>
+        <label class="lbl" data-i18n="pettyAmt">金額</label>
+        <div class="money"><input type="number" step="0.01" inputmode="decimal" id="petty-amount" placeholder="0.00"></div>
+        <label class="lbl" data-i18n="pettyNote">備註</label>
+        <input type="text" id="petty-note" data-i18n-ph="pettyNotePh" placeholder="例：買清潔用品">
+        <button class="btn" id="petty-add-btn" onclick="addPetty()" data-i18n="pettyAdd" style="margin-top:10px">記一筆</button>
+        <div class="flag" id="petty-flag"></div>
+        <h3 style="margin:16px 0 6px" data-i18n="pettyRecent">最近紀錄</h3>
+        <div class="scrollx"><table class="dt" id="tbl-petty"></table></div>
+      </div>
+      </div>
+
+      <div class="htab-panel" id="atab-panel-hr" role="tabpanel" hidden>
+      <div class="card">
+        <h2><span data-i18n="empTitle">👥 員工時數對照</span><span class="en">Employee Hours</span></h2>
         <div class="row" style="margin:6px 0">
           <label class="hint"><span data-i18n="empWeekLbl">週別</span> <select id="emp-week" onchange="renderEmpHours()"></select></label>
         </div>
@@ -373,45 +451,15 @@
         <div class="scrollx"><table class="dt" id="tbl-drink-sum"></table></div>
         <div class="hint" id="drink-check"></div>
       </div>
-
-      <div class="card" id="petty-card">
-        <h2><span data-i18n="pettyTitle">🧾 Petty Cash 零用金</span><span class="en">Petty Cash</span></h2>
-        <div class="hint" data-i18n="pettyHint2">這裡記的是獨立的零用金帳，和收銀機分開記。員工請款（從收銀機拿現金買東西）請填結帳表的「請款」欄，不要記在這裡。餘額低於 $100，系統會自動通知 Erica。</div>
-        <div class="rowline total"><span class="k"><span data-i18n="pettyBal">目前餘額</span> <small id="petty-store-name"></small></span><span class="v" id="petty-balance">—</span></div>
-        <div class="flag" id="petty-low-flag"></div>
-        <div id="petty-admin-balances" style="margin:4px 0"></div>
-        <label class="lbl" data-i18n="pettyStore" id="petty-store-lbl" style="display:none">店別</label>
-        <select id="petty-store" style="display:none" onchange="renderPetty()"></select>
-        <label class="lbl" data-i18n="pettyDate">日期</label>
-        <input type="date" id="petty-date">
-        <label class="lbl" data-i18n="pettyKind">類型</label>
-        <select id="petty-kind"><option value="支出" data-i18n="pettyKindOut">支出</option><option value="收入" data-i18n="pettyKindIn">收入（補充）</option></select>
-        <label class="lbl" data-i18n="pettyAmt">金額</label>
-        <div class="money"><input type="number" step="0.01" inputmode="decimal" id="petty-amount" placeholder="0.00"></div>
-        <label class="lbl" data-i18n="pettyNote">備註</label>
-        <input type="text" id="petty-note" data-i18n-ph="pettyNotePh" placeholder="例：買清潔用品">
-        <button class="btn" id="petty-add-btn" onclick="addPetty()" data-i18n="pettyAdd" style="margin-top:10px">記一筆</button>
-        <div class="flag" id="petty-flag"></div>
-        <h3 style="margin:16px 0 6px" data-i18n="pettyRecent">最近紀錄</h3>
-        <div class="scrollx"><table class="dt" id="tbl-petty"></table></div>
       </div>
 
-      <div class="card" id="dist-card">
-        <h2><span data-i18n="distTitle">💰 小費分配表</span><span class="en">Tips Distribution</span></h2>
-        <div class="hint" data-i18n="distHint">已定案週次 · 金額與紙本簽收表一致</div>
-        <label class="lbl" data-i18n="pettyStore" id="dist-store-lbl" style="display:none">店別</label>
-        <select id="dist-store" style="display:none" onchange="renderTipsDist()"></select>
-        <div class="row" style="margin:6px 0">
-          <label class="hint"><span data-i18n="empWeekLbl">週別</span> <select id="dist-week" onchange="renderTipsDist()"></select></label>
-        </div>
-        <div class="scrollx"><table class="dt" id="tbl-dist"></table></div>
-      </div>
-
+      <div class="htab-panel" id="atab-panel-export" role="tabpanel" hidden>
       <div class="card">
         <h2 data-i18n="exportTitle">⬇️ 匯出</h2>
         <button class="btn ghost" onclick="exportWeekly()" data-i18n="btnExpWeekly">匯出週表 CSV（日期／Cash／Credit／Other）</button>
         <button class="btn ghost" onclick="exportFull()" data-i18n="btnExpFull">匯出完整 CSV（全部欄位）</button>
         <div class="hint" id="admin-note"></div>
+      </div>
       </div>
     </div>
   </section>
@@ -2373,6 +2421,54 @@ if (!configured){
   var sf = $("setup-flag"); sf.className = "flag warn";
   sf.textContent = t("firstTimeFlag");
 }
+</script>
+<script>
+/* 2026-12-18 分頁改版：後台分析分頁切換 + 結帳輸入今日摘要列唯讀鏡像。
+   鏡像只讀取既有欄位目前的值顯示，不做任何金額計算。 */
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function setHdrH(){
+    var h = document.querySelector("header.top");
+    if (h) document.documentElement.style.setProperty("--hdrh", h.offsetHeight + "px");
+  }
+  window.addEventListener("resize", setHdrH);
+  setHdrH();
+  var ATABS = ["sales", "cash", "hr", "export"];
+  window.showAdminTab = function(name){
+    ATABS.forEach(function(x){
+      var b = $("atab-" + x), p = $("atab-panel-" + x);
+      if (b){ b.setAttribute("aria-selected", x === name ? "true" : "false"); b.classList.toggle("on", x === name); }
+      if (p){
+        if (x === name){ p.hidden = false; p.classList.remove("on"); void p.offsetWidth; p.classList.add("on"); }
+        else { p.hidden = true; p.classList.remove("on"); }
+      }
+    });
+    var panel = $("atab-panel-" + name), bar = $("atab-bar");
+    if (panel){
+      var hh = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--hdrh"), 10) || 0;
+      var bh = bar ? bar.offsetHeight : 0;
+      var y = panel.getBoundingClientRect().top + window.pageYOffset - hh - bh - 6;
+      window.scrollTo(0, Math.max(0, y));
+    }
+  };
+  function mirrorEntry(){
+    var ns = $("f-netsales"), od = $("f-opendiff");
+    var a = $("esb-netsales"), b = $("esb-opendiff");
+    if (a && ns) a.textContent = ns.value !== "" ? "$" + ns.value : "—";
+    if (b && od) b.textContent = od.value !== "" ? "$" + od.value : "—";
+  }
+  var ev = $("view-entry"), sb = $("entry-sumbar");
+  if (ev && sb){
+    ev.addEventListener("input", mirrorEntry);
+    ev.addEventListener("change", mirrorEntry);
+    if (window.MutationObserver){
+      new MutationObserver(function(ms){
+        for (var i = 0; i < ms.length; i++){ if (!sb.contains(ms[i].target)){ mirrorEntry(); return; } }
+      }).observe(ev, { subtree: true, childList: true, characterData: true, attributes: true });
+    }
+    mirrorEntry();
+  }
+})();
 </script>
 </body>
 </html>

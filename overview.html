@@ -52,6 +52,14 @@ th:nth-child(2),td:nth-child(2){text-align:left}
 .flag{color:#b00;font-weight:700}
 .center{text-align:center;padding:28px 12px}
 @media (max-width:640px){ table{font-size:12px} th,td{padding:6px 3px} }
+.htab-bar{position:sticky;top:0;z-index:15;display:flex;gap:8px;background:var(--bg);padding:10px 0 8px}
+.htab-bar button{flex:1;padding:11px 0;border-radius:8px;border:1.5px solid var(--s1);background:#fff;font-size:15px;font-weight:700;color:var(--s1);cursor:pointer}
+.htab-bar button.on{background:var(--s1);color:#fff}
+.htab-panel[hidden]{display:none}
+.htab-panel.on{animation:htabfade .35s ease}
+@keyframes htabfade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion: reduce){.htab-panel.on{animation:none}}
+
 </style>
 </head>
 <body>
@@ -104,6 +112,12 @@ th:nth-child(2),td:nth-child(2){text-align:left}
     <div class="lh-note">食材＝本地食材採購（不含台灣船運進貨）。二店是中央廚房、採購含供應一店與三店的部分，各店食材%僅供參考，以集團合計為準。餐飲業 Prime Cost 一般控制在 55–60%。</div>
   </div>
   <div class="kpis" id="kpis"></div>
+  <div class="htab-bar" id="ovtab-bar" role="tablist">
+    <button id="ovtab-sales" class="on" role="tab" aria-selected="true" onclick="showOvTab('sales')">📈 營業</button>
+    <button id="ovtab-weekly" role="tab" aria-selected="false" onclick="showOvTab('weekly')">🗓 週結算</button>
+    <button id="ovtab-petty" role="tab" aria-selected="false" onclick="showOvTab('petty')">🧾 零用金</button>
+  </div>
+  <div class="htab-panel on" id="ovtab-panel-sales" role="tabpanel">
   <div class="card">
     <h3 style="margin-top:0">三店比較 <span class="muted" id="cmp-period"></span></h3>
     <div id="compare"></div>
@@ -116,12 +130,9 @@ th:nth-child(2),td:nth-child(2){text-align:left}
     </table></div>
     <p class="muted" id="daily-empty" style="display:none">這個區間沒有資料。</p>
   </div>
-  <div class="card">
-  <div class="card">
-    <h3 style="margin-top:0">Petty Cash 零用金餘額 <span class="muted">（低於 $100 會自動寄信通知）</span></h3>
-    <div id="petty-strip">—</div>
-    <div id="petty-recent" style="margin-top:8px"></div>
   </div>
+  <div class="htab-panel" id="ovtab-panel-weekly" role="tabpanel" hidden>
+  <div class="card">
     <h3 style="margin-top:0">週彙總 — 現金總結算 <span class="muted">（每週 Envelope 合計；應存入＝總結算 − 現金小費，已四捨五入至最近的 $0.05）</span></h3>
     <div style="overflow-x:auto"><table>
       <thead><tr><th>店別</th><th>週</th><th>天數</th><th>現金總結算</th><th>應存入銀行</th><th>現金支出</th><th>Card Tips</th><th>食材採購</th><th>人事成本</th><th>人事%</th></tr></thead>
@@ -129,6 +140,16 @@ th:nth-child(2),td:nth-child(2){text-align:left}
     </table></div>
     <div style="height:10px"></div>
     <button id="csv-btn">匯出週現金結算 CSV</button>
+  
+  </div>
+  </div>
+  <div class="htab-panel" id="ovtab-panel-petty" role="tabpanel" hidden>
+  <div class="card">
+    <h3 style="margin-top:0">Petty Cash 零用金餘額 <span class="muted">（低於 $100 會自動寄信通知）</span></h3>
+    <div id="petty-strip">—</div>
+    <div id="petty-recent" style="margin-top:8px"></div>
+  
+  </div>
   </div>
   <div class="card center" id="error-box" style="display:none">
     <p id="error-text" class="flag"></p>
@@ -531,6 +552,29 @@ document.querySelectorAll("#range-filter button").forEach(function(b){
 });
 $("custom-from").addEventListener("change", function(){ if (rangeMode === "custom") render(); });
 $("custom-to").addEventListener("change", function(){ if (rangeMode === "custom") render(); });
+</script>
+<script>
+/* 2026-12-18 分頁改版：總覽分頁切換（只切換顯示，不動 overview.js 的任何計算/渲染）。 */
+(function(){
+  function $(id){ return document.getElementById(id); }
+  var OTABS = ["sales", "weekly", "petty"];
+  window.showOvTab = function(name){
+    OTABS.forEach(function(x){
+      var b = $("ovtab-" + x), p = $("ovtab-panel-" + x);
+      if (b){ b.setAttribute("aria-selected", x === name ? "true" : "false"); b.classList.toggle("on", x === name); }
+      if (p){
+        if (x === name){ p.hidden = false; p.classList.remove("on"); void p.offsetWidth; p.classList.add("on"); }
+        else { p.hidden = true; p.classList.remove("on"); }
+      }
+    });
+    var panel = $("ovtab-panel-" + name), bar = $("ovtab-bar");
+    if (panel){
+      var bh = bar ? bar.offsetHeight : 0;
+      var y = panel.getBoundingClientRect().top + window.pageYOffset - bh - 6;
+      window.scrollTo(0, Math.max(0, y));
+    }
+  };
+})();
 </script>
 </body>
 </html>
