@@ -301,6 +301,9 @@
   #admin-main #tbl-days .fz2{left:76px; width:112px; min-width:112px; border-right:1px solid var(--line); box-shadow:8px 0 10px -8px rgba(35,25,20,.35);}
   /* 每日明細現金支出欄加寬（Patch 22）：品項明細欄寬下限，配合 .payout-det 不折行 */
   #admin-main #tbl-days td.payout-cell{min-width:200px;}
+  /* 每日明細單店檢視隱藏店別欄（Patch 26）：.nostore 時 .fz1 整欄不顯示、日期欄改凍結 left:0 */
+  #admin-main #tbl-days.nostore th.fz1, #admin-main #tbl-days.nostore td.fz1{display:none;}
+  #admin-main #tbl-days.nostore .fz2{left:0;}
 </style>
 </head>
 <body>
@@ -1828,9 +1831,11 @@ function renderAdmin(){
     var ftN = parseFloat(r.floatTotal);
     var ft = (r.floatTotal === undefined || r.floatTotal === null || r.floatTotal === "" || !ftN) ? "—" :
       (Math.abs(ftN - FLOAT_AMT) > 0.001 ? '<span style="color:var(--bad);font-weight:700">'+money(ftN)+"</span>" : money(ftN));
-    return "<tr><td class=\"fz fz1\">"+storeName(r.store||"")+"</td><td class=\"fz fz2\"><span id=\"ddarr"+ridx+"\" style=\"cursor:pointer;white-space:nowrap\" onclick=\"toggleDayDetail('"+((r.store||"")+"|"+r.date)+"', "+ridx+")\">"+(dayDetailOpen[(r.store||"")+"|"+r.date] ? "▾ " : "▸ ")+r.date.slice(5)+" "+(r.weekday||"")+"</span></td><td>"+oc+"</td><td>"+money(r.netSales)+"</td><td>"+lCell+"</td><td>"+lpCell+"</td><td>"+money(r.cashSales)+"</td>"+payoutCell(r)+"<td>"+money(r.cardSales)+"</td><td>"+money(r.takeout)+"</td><td class=\"ckcol\">"+((parseFloat(r.ckSales)||0) > 0 ? money(r.ckSales) : "—")+"</td><td>"+money(r.cashTips)+"</td><td>"+money(r.cardTips)+"</td><td>"+((parseFloat(r.tipsPct)||0)*100).toFixed(1)+"%</td><td>"+((parseFloat(r.openDiff)||0)!==0 ? money(r.openDiff) : "—")+"</td><td>"+ft+"</td><td>"+ec+"</td><td>"+money(r.envelope)+"</td><td>"+escHtml(r.server||"")+"</td><td class=\"notes-cell\">"+(r.notes ? String(r.notes).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;") : "—")+"</td></tr>" + dayDetailRowHtml(r, ridx);
+    return "<tr><td class=\"fz fz1\">"+storeName(r.store||"")+"</td><td class=\"fz fz2\"><span id=\"ddarr"+ridx+"\" style=\"cursor:pointer;white-space:nowrap\" onclick=\"toggleDayDetail('"+((r.store||"")+"|"+r.date)+"', "+ridx+")\">"+(dayDetailOpen[(r.store||"")+"|"+r.date] ? "▾ " : "▸ ")+dayMonLbl(r.date)+" "+(r.weekday||"")+"</span></td><td>"+oc+"</td><td>"+money(r.netSales)+"</td><td>"+lCell+"</td><td>"+lpCell+"</td><td>"+money(r.cashSales)+"</td>"+payoutCell(r)+"<td>"+money(r.cardSales)+"</td><td>"+money(r.takeout)+"</td><td class=\"ckcol\">"+((parseFloat(r.ckSales)||0) > 0 ? money(r.ckSales) : "—")+"</td><td>"+money(r.cashTips)+"</td><td>"+money(r.cardTips)+"</td><td>"+((parseFloat(r.tipsPct)||0)*100).toFixed(1)+"%</td><td>"+((parseFloat(r.openDiff)||0)!==0 ? money(r.openDiff) : "—")+"</td><td>"+ft+"</td><td>"+ec+"</td><td>"+money(r.envelope)+"</td><td>"+escHtml(r.server||"")+"</td><td class=\"notes-cell\">"+(r.notes ? String(r.notes).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;") : "—")+"</td></tr>" + dayDetailRowHtml(r, ridx);
   }).join("");
   $("tbl-days").innerHTML = th + tb;
+  var dayStores = {}; rows.forEach(function(r){ if (r.store) dayStores[r.store] = 1; });
+  $("tbl-days").classList.toggle("nostore", Object.keys(dayStores).length <= 1);
   // weekly table (Sun-Sat)
   var weeks = {};
   allRecords.filter(ownStore).forEach(function(r){
@@ -1873,6 +1878,8 @@ function escHtml(s){ return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&l
 function esc(s){ return escHtml(s); } /* alias: renderPetty calls esc() (pre-existing bug, fixed 2026-12-12) */
 function weekKeyOf(dateStr){ var d = new Date(dateStr+"T12:00:00"); d.setDate(d.getDate() - d.getDay()); return isoOf(d); }
 function weekRangeLbl(w){ return w.slice(5).replace("-","/") + " – " + isoAddDays(w, 6).slice(5).replace("-","/"); }
+var MON3 = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function dayMonLbl(ds){ var p = String(ds || "").split("-"); if (p.length < 3) return String(ds || "").slice(5); return (MON3[(parseInt(p[1], 10) || 1) - 1] || "") + " " + (parseInt(p[2], 10) || ""); }
 function renderDeposit(){
   var weeks = {};
   allRecords.filter(ownStore).forEach(function(r){
