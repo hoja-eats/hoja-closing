@@ -22,6 +22,8 @@ button.on{background:#222;color:#fff;border-color:#222}
 button.primary{background:#222;color:#fff;border-color:#222}
 input[type=password],input[type=text]{font-size:16px;padding:10px;border:1px solid #ccc;border-radius:8px;width:200px}
 input[type=date]{font-size:16px;padding:8px 10px;border:1px solid #ccc;border-radius:8px;background:#fff;-webkit-appearance:none;appearance:none;min-width:0;min-height:44px}
+.dsel{display:inline-flex;gap:6px;align-items:center}
+.dsel select{font-size:16px;padding:8px 6px;border:1px solid #ccc;border-radius:8px;background:#fff;min-height:44px}
 #custom-range{margin-top:10px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .kpi.hot{border:2px solid #d97706;background:#fff7ed}
@@ -93,8 +95,12 @@ th:nth-child(2),td:nth-child(2){text-align:left}
       <button data-range="custom">自訂</button>
     </div>
     <div class="row" id="custom-range" style="display:none">
-      <label class="muted">從 <input type="date" id="custom-from"></label>
-      <label class="muted">到 <input type="date" id="custom-to"></label>
+      <span class="muted">從</span>
+      <span class="dsel"><select id="from-y" aria-label="年"></select><select id="from-m" aria-label="月"></select><select id="from-d" aria-label="日"></select></span>
+      <input type="hidden" id="custom-from">
+      <span class="muted">到</span>
+      <span class="dsel"><select id="to-y" aria-label="年"></select><select id="to-m" aria-label="月"></select><select id="to-d" aria-label="日"></select></span>
+      <input type="hidden" id="custom-to">
     </div>
     <p class="muted" id="load-note"></p>
   </div>
@@ -547,9 +553,77 @@ document.querySelectorAll("#range-filter button").forEach(function(b){
       $("custom-from").value = tt.slice(0, 8) + "01";
       $("custom-to").value = tt;
     }
+    syncDateSelectsAll();
     render();
   });
 });
+/* 自訂日期下拉（2026-12-19）：iPad 原生 date 選擇器只跳月/年滾輪、選不到日（Erica 回報）。
+   隱藏欄位 custom-from/custom-to 維持原 id 與 yyyy-mm-dd 格式，既有邏輯不動。 */
+function pad2(n){ return (n < 10 ? "0" : "") + n; }
+function daysInMonth(y, m){ return new Date(y, m, 0).getDate(); }
+function fillDayOptions(p){
+  var y = parseInt($(p + "-y").value, 10), m = parseInt($(p + "-m").value, 10);
+  var dsel = $(p + "-d"), cur = parseInt(dsel.value, 10) || 1, n = daysInMonth(y, m);
+  dsel.innerHTML = "";
+  for (var i = 1; i <= n; i++){
+    var o = document.createElement("option");
+    o.value = i; o.textContent = i + " 日";
+    dsel.appendChild(o);
+  }
+  dsel.value = Math.min(cur, n);
+}
+function initDateSelects(p){
+  var ty = parseInt(torontoToday().slice(0, 4), 10);
+  var ysel = $(p + "-y"), msel = $(p + "-m");
+  ysel.innerHTML = ""; msel.innerHTML = "";
+  [ty - 1, ty, ty + 1].forEach(function(yy){
+    var o = document.createElement("option");
+    o.value = yy; o.textContent = yy + " 年";
+    ysel.appendChild(o);
+  });
+  for (var i = 1; i <= 12; i++){
+    var o2 = document.createElement("option");
+    o2.value = i; o2.textContent = i + " 月";
+    msel.appendChild(o2);
+  }
+  fillDayOptions(p);
+}
+function syncSelectsFromHidden(p, hid){
+  var v = $(hid).value;
+  if (!v) return;
+  var y = parseInt(v.slice(0, 4), 10), m = parseInt(v.slice(5, 7), 10), d = parseInt(v.slice(8, 10), 10);
+  var ysel = $(p + "-y"), found = false, i;
+  for (i = 0; i < ysel.options.length; i++){ if (parseInt(ysel.options[i].value, 10) === y) found = true; }
+  if (!found){
+    var o = document.createElement("option");
+    o.value = y; o.textContent = y + " 年";
+    ysel.appendChild(o);
+  }
+  ysel.value = y;
+  $(p + "-m").value = m;
+  fillDayOptions(p);
+  $(p + "-d").value = Math.min(d, daysInMonth(y, m));
+}
+function pushSelectsToHidden(p, hid){
+  var y = $(p + "-y").value, m = parseInt($(p + "-m").value, 10), d = parseInt($(p + "-d").value, 10);
+  var el = $(hid), nv = y + "-" + pad2(m) + "-" + pad2(d);
+  if (el.value !== nv){
+    el.value = nv;
+    el.dispatchEvent(new Event("change"));
+  }
+}
+function syncDateSelectsAll(){
+  syncSelectsFromHidden("from", "custom-from");
+  syncSelectsFromHidden("to", "custom-to");
+}
+["from", "to"].forEach(function(p){
+  initDateSelects(p);
+  var hid = p === "from" ? "custom-from" : "custom-to";
+  $(p + "-y").addEventListener("change", function(){ fillDayOptions(p); pushSelectsToHidden(p, hid); });
+  $(p + "-m").addEventListener("change", function(){ fillDayOptions(p); pushSelectsToHidden(p, hid); });
+  $(p + "-d").addEventListener("change", function(){ pushSelectsToHidden(p, hid); });
+});
+syncDateSelectsAll();
 $("custom-from").addEventListener("change", function(){ if (rangeMode === "custom") render(); });
 $("custom-to").addEventListener("change", function(){ if (rangeMode === "custom") render(); });
 </script>
