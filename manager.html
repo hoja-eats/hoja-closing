@@ -513,6 +513,17 @@
         <div class="scrollx"><table class="dt" id="tbl-dist"></table></div>
       </div>
 
+      <div class="card" id="guide-card">
+        <h2><span data-i18n="guideTitle">🧧 小費分裝</span><span class="en">Tips Packing</span></h2>
+        <div class="hint" data-i18n="guideHint">已定案週次 · 面額清單＋逐人信封拆法，金額與簽收表一致</div>
+        <label class="lbl" data-i18n="pettyStore" id="guide-store-lbl" style="display:none">店別</label>
+        <select id="guide-store" style="display:none" onchange="renderBillGuide()"></select>
+        <div class="row" style="margin:6px 0">
+          <label class="hint"><span data-i18n="empWeekLbl">週別</span> <select id="guide-week" onchange="renderBillGuide()"></select></label>
+        </div>
+        <div id="guide-body"></div>
+      </div>
+
       <div class="card" id="petty-card">
         <h2><span data-i18n="pettyTitle">🧾 Petty Cash 零用金</span><span class="en">Petty Cash</span></h2>
         <div class="hint" data-i18n="pettyHint2">這裡記的是獨立的零用金帳，和收銀機分開記。員工請款（從收銀機拿現金買東西）請填結帳表的「請款」欄，不要記在這裡。餘額低於 $100，系統會自動通知 Erica。</div>
@@ -671,6 +682,7 @@ var allEmpHours = [];
 var allTipsWeight = [];
 var allTipsDiff = [];
 var allTipsDist = [];
+var allBillGuide = [];
 var allDrinkTickets = [];
 var allDrinkRoster = [];
 var drinkPeriodSel = "";
@@ -769,7 +781,7 @@ var I18N = {
   thCo5:{zh:"公司 5%",en:"Company 5%"},
   thStaff85:{zh:"員工 85%",en:"Staff 85%"},
   thToManager:{zh:"領出給店長（淨額）",en:"To Manager (net)"},
-  empTitle:{zh:"👥 員工時數對照",en:"👥 Employee Hours"}, distTitle:{zh:"💰 小費分配表",en:"💰 Tips Distribution"}, distHint:{zh:"已定案週次 · 金額與紙本簽收表一致",en:"Finalized weeks · Amounts match the printed sign-off sheet"}, distEmpty:{zh:"尚無已定案的小費週次",en:"No finalized tips weeks yet"}, distThAmt:{zh:"Total ($)",en:"Total ($)"},
+  empTitle:{zh:"👥 員工時數對照",en:"👥 Employee Hours"}, distTitle:{zh:"💰 小費分配表",en:"💰 Tips Distribution"}, distHint:{zh:"已定案週次 · 金額與紙本簽收表一致",en:"Finalized weeks · Amounts match the printed sign-off sheet"}, distEmpty:{zh:"尚無已定案的小費週次",en:"No finalized tips weeks yet"}, distThAmt:{zh:"Total ($)",en:"Total ($)"}, guideTitle:{zh:"🧧 小費分裝",en:"🧧 Tips Packing"}, guideHint:{zh:"已定案週次 · 面額清單＋逐人信封拆法，金額與簽收表一致",en:"Finalized weeks · Cash mix + per-envelope breakdown; amounts match the sign-off sheet"}, guideEmpty:{zh:"尚無已定案的分裝週次",en:"No finalized packing weeks yet"}, guideMixTitle:{zh:"一、面額清單（這週的現金組合）",en:"1 · Cash mix for this week"}, guideThDenom:{zh:"面額",en:"Denomination"}, guideThCnt:{zh:"數量",en:"Count"}, guideThSub:{zh:"小計",en:"Subtotal"}, guideRollWord:{zh:" 硬幣捲",en:" coin roll"}, guideRollUnit:{zh:"每捲 {v} · {n} 枚",en:"{v} per roll · {n} coins"}, guideTotal:{zh:"清單總額",en:"List total"}, guideTargetLine:{zh:"給店長金額 {target} · 清單總額 {total}",en:"For the manager {target} · List total {total}"}, guideDiffZero:{zh:" · 清單總額與給店長金額一致",en:" · the list total matches the amount for the manager"}, guideDiffUnder:{zh:" · 清單少 {d}（鈔票以 $5 為單位、硬幣只能整捲，湊不出分毫不差；差額不到 $5，不用追）",en:" · the list is {d} under (bills come in $5 steps and coins only in whole rolls, so it cannot match to the cent; the difference is under $5 — no need to chase it)"}, guideEnvTitle:{zh:"二、逐人信封指南",en:"2 · Envelope guide"}, guideThAmt:{zh:"金額",en:"Amount"}, guideThBrk:{zh:"拆法（鈔票／硬幣）",en:"Breakdown (bills / coins)"}, guideEnvTotal:{zh:"信封合計",en:"Envelope total"}, guideLeftTitle:{zh:"三、餘幣（留到下週）",en:"3 · Leftover coins (keep for next week)"}, guideLeftNone:{zh:"本週硬幣剛好用完，沒有餘幣。",en:"No leftover coins this week."}, guideLeftTail:{zh:"；合計 {total}，留到下週分裝先用",en:"; {total} in total — keep them and use them first next week"}, guideStepsTitle:{zh:"四、操作說明",en:"4 · How to pack"}, guideStep1:{zh:"收到這週的現金時，先照「面額清單」點一次：鈔票張數、硬幣捲數對得上，再開始分裝。",en:"When you receive this week's cash, check it against the cash mix first — bill counts and coin rolls — then start packing."}, guideStep2:{zh:"照「逐人信封指南」逐人分裝：一個人一個信封，信封上寫名字和金額，照拆法放鈔票和硬幣。",en:"Pack one envelope per person following the envelope guide: write the name and amount on each envelope, and put in the bills and coins shown."}, guideStep3:{zh:"硬幣以整捲為單位，會比信封實際需要的多一些；多出的就是上方「餘幣」，留在身邊，下週分裝先用。",en:"Coins come in whole rolls, so there are more than the envelopes need; the extras are the leftover coins above — keep them and use them first next week."}, guideStep4:{zh:"分裝完核對一次：全部信封金額加總要等於「信封合計」，和簽收表一致；員工領錢時請他在簽收表上簽名。",en:"When done, check that all envelope amounts add up to the envelope total, which matches the sign-off sheet; staff sign the sign-off sheet when they pick up their envelope."},
   empWeekLbl:{zh:"週別",en:"Week"},
   empHint:{zh:"時數來自打卡紀錄（Homebase／7shifts），與小費結算同一份資料，供核對小費時數。「—」表示當日無計入工時。",en:"Hours come from time-clock records (Homebase / 7shifts) — the same data used for tip settlement. \"—\" means no counted hours that day."},
   thEmpName:{zh:"員工",en:"Employee"},
@@ -1695,6 +1707,7 @@ function loadAdmin(){
         allTipsWeight = j.tipsweight ? j.tipsweight : [];
         allTipsDiff = j.tipsdiff ? j.tipsdiff : [];
         allTipsDist = j.tipsdist ? j.tipsdist : [];
+        allBillGuide = j.billguide ? j.billguide : [];
         allDrinkTickets = j.drinktickets ? j.drinktickets : [];
         allDrinkRoster = j.drinkroster ? j.drinkroster : [];
         allFood = j.food ? j.food : [];
@@ -1702,15 +1715,15 @@ function loadAdmin(){
         renderAdmin();
         $("admin-note").textContent = t("adminSrcCloud", { store: storeName(cfg.store), n: allRecords.filter(ownStore).length });
       } else {
-        allRecords = loadLocal(); allOpenings = (j && j.openings) ? j.openings : loadOpenings(); allLabor = []; allFood = []; allEmpHours = []; allTipsDiff = []; allTipsDist = []; allDrinkTickets = []; allDrinkRoster = []; renderAdmin();
+        allRecords = loadLocal(); allOpenings = (j && j.openings) ? j.openings : loadOpenings(); allLabor = []; allFood = []; allEmpHours = []; allTipsDiff = []; allTipsDist = []; allBillGuide = []; allDrinkTickets = []; allDrinkRoster = []; renderAdmin();
         $("admin-note").textContent = t("adminPinMismatch");
       }
     }).catch(function(){
-      allRecords = loadLocal(); allOpenings = loadOpenings(); allLabor = []; allFood = []; allEmpHours = []; allTipsDiff = []; allTipsDist = []; allDrinkTickets = []; allDrinkRoster = []; renderAdmin();
+      allRecords = loadLocal(); allOpenings = loadOpenings(); allLabor = []; allFood = []; allEmpHours = []; allTipsDiff = []; allTipsDist = []; allBillGuide = []; allDrinkTickets = []; allDrinkRoster = []; renderAdmin();
       $("admin-note").textContent = t("adminSrcLocalFail", { n: allRecords.length });
     });
   } else {
-    allRecords = loadLocal(); allOpenings = loadOpenings(); allLabor = []; allFood = []; allEmpHours = []; allTipsDiff = []; allTipsDist = []; allDrinkTickets = []; allDrinkRoster = []; renderAdmin();
+    allRecords = loadLocal(); allOpenings = loadOpenings(); allLabor = []; allFood = []; allEmpHours = []; allTipsDiff = []; allTipsDist = []; allBillGuide = []; allDrinkTickets = []; allDrinkRoster = []; renderAdmin();
     $("admin-note").textContent = t("adminSrcLocal", { n: allRecords.length });
   }
 }
@@ -1813,6 +1826,7 @@ function loadZPhoto(btn){
 function renderAdmin(){
   renderPetty();
   renderTipsDist();
+  renderBillGuide();
   ["tbl-days","tbl-weeks"].forEach(function(id){ var tb = $(id); if (tb && tb.classList) tb.classList.toggle("no-ck", cfg.store !== "二店"); });
   var rows = allRecords.filter(inRange).filter(ownStore).slice().sort(function(a,b){ return a.date<b.date?-1:1; });
   var lrows = (allLabor || []).filter(ownStore).filter(inRange);
@@ -2126,6 +2140,83 @@ function renderTipsDist(){
   }).join("");
   var tf = "<tr><td></td><td><b>" + t("thEmpTotal") + "</b></td><td></td>" + dayTotals.map(function(v){ return "<td><b>" + (v ? fmtH(v) : "—") + "</b></td>"; }).join("") + "<td><b>" + fmtH(gHours) + "</b></td><td><b>" + money(round2(gAmt)) + "</b></td></tr>";
   tbl.innerHTML = th + tb + tf;
+}
+/* ---------- 小費分裝（後端 v3.30）：只讀顯示已定案週次的分裝清單，
+   資料來自 GET payload.billguide（中央庫「小費分裝」）；店長只收到自己店的列，
+   管理者收到全部並可切換店別。金額與紙本簽收表同一份定案資料，本頁不做計算。
+   店長版紅線：只顯示店長會收到的金額與分裝所需資訊，不含任何總公司拆分。 ---------- */
+function guideStore(){
+  var sel = $("guide-store");
+  if (sel && sel.style.display !== "none" && sel.value) return sel.value;
+  var stores = {};
+  (allBillGuide || []).forEach(function(g){ if (g.store) stores[g.store] = true; });
+  var keys = Object.keys(stores);
+  if (keys.length === 1) return keys[0];
+  if (cfg.store && stores[cfg.store]) return cfg.store;
+  return keys.length ? keys[0] : cfg.store;
+}
+function renderBillGuide(){
+  var body = $("guide-body"); if (!body) return;
+  var data = allBillGuide || [];
+  var stores = {};
+  data.forEach(function(g){ if (g.store) stores[g.store] = true; });
+  var storeList = Object.keys(stores).sort();
+  var ssel = $("guide-store"), slbl = $("guide-store-lbl");
+  if (ssel){
+    if (storeList.length > 1){
+      var prevS = ssel.value;
+      ssel.innerHTML = storeList.map(function(s){ return '<option value="' + escHtml(s) + '">' + escHtml(storeName(s)) + "</option>"; }).join("");
+      ssel.value = (prevS && stores[prevS]) ? prevS : (stores[cfg.store] ? cfg.store : storeList[0]);
+      ssel.style.display = ""; if (slbl) slbl.style.display = "";
+    } else { ssel.style.display = "none"; if (slbl) slbl.style.display = "none"; }
+  }
+  var st = guideStore();
+  var weekSet = {};
+  data.forEach(function(g){ if (g.store === st && g.weekStart) weekSet[g.weekStart] = true; });
+  var weeks = Object.keys(weekSet).sort().reverse();
+  var wsel = $("guide-week");
+  if (wsel){
+    var prevW = wsel.value;
+    wsel.innerHTML = weeks.map(function(w){ return '<option value="' + w + '">' + w + " ～ " + isoAddDays(w, 6).slice(5) + "</option>"; }).join("");
+    if (prevW && weekSet[prevW]) wsel.value = prevW;
+    else if (weeks.length) wsel.value = weeks[0];
+  }
+  var week = wsel ? wsel.value : "";
+  var g = null;
+  data.forEach(function(x){ if (x.store === st && x.weekStart === week) g = x; });
+  if (!g){ body.innerHTML = '<p class="muted">' + t("guideEmpty") + "</p>"; return; }
+  var mix = g.mix || {}, bills = mix.bills || [], rolls = mix.rolls || [];
+  var h = '<h3 style="margin:10px 0 4px">' + t("guideMixTitle") + "</h3>";
+  h += '<div class="scrollx"><table class="dt"><tr><th>' + t("guideThDenom") + "</th><th>" + t("guideThCnt") + "</th><th>" + t("guideThSub") + "</th></tr>";
+  bills.forEach(function(b){
+    h += "<tr><td>" + escHtml(b.label) + "</td><td>× " + (parseInt(b.count, 10) || 0) + "</td><td>" + money(b.amount) + "</td></tr>";
+  });
+  rolls.forEach(function(r){
+    h += "<tr><td>" + escHtml(r.label) + t("guideRollWord") + ' <span class="muted">(' + t("guideRollUnit", { v: money(r.rollValue), n: r.coinsPerRoll }) + ")</span></td><td>× " + (parseInt(r.rolls, 10) || 0) + "</td><td>" + money(r.amount) + "</td></tr>";
+  });
+  h += '<tr><td><b>' + t("guideTotal") + '</b></td><td></td><td><b>' + money(mix.listTotal) + "</b></td></tr></table></div>";
+  var diff = round2((parseFloat(mix.listTotal) || 0) - (parseFloat(g.target) || 0));
+  h += '<div class="hint">' + t("guideTargetLine", { target: money(g.target), total: money(mix.listTotal) }) + (diff === 0 ? t("guideDiffZero") : t("guideDiffUnder", { d: money(-diff) })) + "</div>";
+  var env = g.envelopes || [];
+  h += '<h3 style="margin:14px 0 4px">' + t("guideEnvTitle") + "</h3>";
+  h += '<div class="scrollx"><table class="dt"><tr><th>#</th><th>' + t("thEmpName") + "</th><th>" + t("guideThAmt") + "</th><th>" + t("guideThBrk") + "</th></tr>";
+  env.forEach(function(e, idx){
+    var brk = (e.breakdown || []).map(function(b){ return escHtml(b.label) + "×" + (parseInt(b.count, 10) || 0); }).join(" · ");
+    h += "<tr><td>" + (idx + 1) + "</td><td>" + escHtml(e.name) + "</td><td>" + money(e.amount) + "</td><td>" + brk + "</td></tr>";
+  });
+  h += '<tr><td></td><td><b>' + t("guideEnvTotal") + '</b></td><td><b>' + money(g.payoutTotal) + "</b></td><td></td></tr></table></div>";
+  var left = g.leftover || [];
+  h += '<h3 style="margin:14px 0 4px">' + t("guideLeftTitle") + "</h3>";
+  if (left.length){
+    var lsum = 0;
+    var ltxt = left.map(function(l){ lsum = round2(lsum + (parseFloat(l.amount) || 0)); return escHtml(l.label) + " ×" + (parseInt(l.count, 10) || 0) + "（" + money(l.amount) + "）"; }).join("、");
+    h += '<div class="hint">' + ltxt + t("guideLeftTail", { total: money(lsum) }) + "</div>";
+  } else {
+    h += '<div class="hint">' + t("guideLeftNone") + "</div>";
+  }
+  h += '<h3 style="margin:14px 0 4px">' + t("guideStepsTitle") + "</h3>";
+  h += '<div style="line-height:1.55"><div>1. ' + t("guideStep1") + "</div><div>2. " + t("guideStep2") + "</div><div>3. " + t("guideStep3") + "</div><div>4. " + t("guideStep4") + "</div></div>";
+  body.innerHTML = h;
 }
 /* ---------- 飲料卷獎金（三店共用；店長後台輸入＋期間彙總） ---------- */
 /* 各店費率（每張卷）：direct＝售卷人直領、pool＝撥進當天共享池的金額。
