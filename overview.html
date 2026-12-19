@@ -121,7 +121,6 @@ th:nth-child(2),td:nth-child(2){text-align:left}
   <div class="htab-bar" id="ovtab-bar" role="tablist">
     <button id="ovtab-sales" class="on" role="tab" aria-selected="true" onclick="showOvTab('sales')">📈 營業</button>
     <button id="ovtab-weekly" role="tab" aria-selected="false" onclick="showOvTab('weekly')">🗓 週結算</button>
-    <button id="ovtab-petty" role="tab" aria-selected="false" onclick="showOvTab('petty')">🧾 零用金</button>
   </div>
   <div class="htab-panel on" id="ovtab-panel-sales" role="tabpanel">
   <div class="card">
@@ -146,14 +145,6 @@ th:nth-child(2),td:nth-child(2){text-align:left}
     </table></div>
     <div style="height:10px"></div>
     <button id="csv-btn">匯出週現金結算 CSV</button>
-  
-  </div>
-  </div>
-  <div class="htab-panel" id="ovtab-panel-petty" role="tabpanel" hidden>
-  <div class="card">
-    <h3 style="margin-top:0">Petty Cash 零用金餘額 <span class="muted">（低於 $100 會自動寄信通知）</span></h3>
-    <div id="petty-strip">—</div>
-    <div id="petty-recent" style="margin-top:8px"></div>
   
   </div>
   </div>
@@ -631,7 +622,7 @@ $("custom-to").addEventListener("change", function(){ if (rangeMode === "custom"
 /* 2026-12-18 分頁改版：總覽分頁切換（只切換顯示，不動 overview.js 的任何計算/渲染）。 */
 (function(){
   function $(id){ return document.getElementById(id); }
-  var OTABS = ["sales", "weekly", "petty"];
+  var OTABS = ["sales", "weekly"];
   window.showOvTab = function(name){
     OTABS.forEach(function(x){
       var b = $("ovtab-" + x), p = $("ovtab-panel-" + x);
