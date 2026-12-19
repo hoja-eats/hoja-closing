@@ -135,12 +135,17 @@
     #view-opening.on, #view-entry.on{display:grid; grid-template-columns:1fr 1fr; column-gap:16px; align-items:start;}
     #view-opening .btn, #view-entry .btn{grid-column:1 / -1;}
     #opening-note, #sync-note{grid-column:1 / -1;}
-    /* 收店報表：左欄＝日期＋現金點算；右欄＝對帳＋POS */
-    #view-entry .card:nth-of-type(1){grid-column:1; grid-row:1;}
-    #view-entry .card:nth-of-type(2){grid-column:1; grid-row:2;}
-    #view-entry .card:nth-of-type(3){grid-column:2; grid-row:1;}
-    #view-entry .card:nth-of-type(4){grid-column:2; grid-row:2;}
-    #view-entry .card:nth-of-type(5){grid-column:2; grid-row:3;}
+    /* 收店報表：雙欄＋dense 回填（2026-12-18 精簡：不再釘死列位，短卡自動往上補空位） */
+    #view-entry{grid-auto-flow:dense;}
+    #view-entry .card:nth-of-type(1){grid-column:1;}
+    #view-entry .card:nth-of-type(2){grid-column:1;}
+    #view-entry .card:nth-of-type(3){grid-column:2;}
+    #view-entry .card:nth-of-type(4){grid-column:2;}
+    #view-entry .card:nth-of-type(5){grid-column:2;}
+    #view-entry .card:nth-of-type(6){grid-column:1;}
+    #view-entry .card:nth-of-type(7){grid-column:2;}
+    #view-entry .card:nth-of-type(8){grid-column:1;}
+    #view-entry .card:nth-of-type(9){grid-column:2;}
     .denom .face{width:76px; font-size:17px;}
     .denom .amt{width:104px; font-size:17px;}
   }
@@ -169,6 +174,21 @@
     #entry-submit-bar{grid-column:1 / -1;}
   }
 #tbl-days.no-ck .ckcol, #tbl-weeks.no-ck .ckcol{display:none}
+  /* ===== 2026-12-18 結帳版面精簡：面額兩欄格＋點算卡收合 ===== */
+  #denoms, #edenoms, #fdenoms{display:grid; grid-template-columns:1fr; column-gap:22px;}
+  @media (min-width:560px){ #denoms, #edenoms, #fdenoms{grid-template-columns:1fr 1fr;} }
+  #view-entry .denom{padding:5px 0;}
+  #view-entry .denom .face{width:46px; font-size:15px;}
+  #view-entry .denom .amt{width:66px; font-size:14.5px;}
+  #view-entry .denom input{padding:8px 4px;}
+  .countcard h2{cursor:pointer;}
+  .countcard .cc-pill{margin-left:auto; font-size:12.5px; font-weight:700; padding:3px 10px; border-radius:999px; background:#f1e9e4; color:var(--muted); white-space:nowrap;}
+  .countcard .cc-pill.ok{background:#e8f5ee; color:var(--ok);}
+  .countcard .cc-pill.diff{background:#fdf0e4; color:var(--warn);}
+  .countcard .cc-chev{flex:none; color:var(--muted); font-size:14px; transition:transform .2s;}
+  .countcard.collapsed .cc-chev{transform:rotate(-90deg);}
+  .countcard.collapsed .cb-body{display:none;}
+  @media (prefers-reduced-motion: reduce){ .countcard .cc-chev{transition:none;} }
 </style>
 </head>
 <body>
@@ -2468,6 +2488,66 @@ if (!configured){
     }
     mirrorEntry();
   }
+})();
+</script>
+<script>
+/* 2026-12-18 點算卡收合＋狀態 pill（純版面，不碰任何計算與送出邏輯） */
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function parseMoney(x){ var n = parseFloat(String(x == null ? "" : x).replace(/[^0-9.\-]/g, "")); return isNaN(n) ? null : n; }
+  var cards = [
+    { denoms: "denoms", total: "o-till", target: "o-actual" },
+    { denoms: "edenoms", total: "o-envcount", target: "o-envtarget" },
+    { denoms: "fdenoms", total: "o-float", target: null }
+  ];
+  var states = [];
+  cards.forEach(function(cfg){
+    var den = $(cfg.denoms); if (!den) return;
+    var card = den.closest(".card"); if (!card) return;
+    card.classList.add("countcard");
+    Array.prototype.slice.call(card.children).forEach(function(ch){
+      if (ch.tagName !== "H2") ch.classList.add("cb-body");
+    });
+    var h2 = card.querySelector("h2"); if (!h2) return;
+    var pill = document.createElement("span"); pill.className = "cc-pill"; pill.textContent = "待點算";
+    var chev = document.createElement("span"); chev.className = "cc-chev"; chev.textContent = "\u25be";
+    h2.appendChild(pill); h2.appendChild(chev);
+    h2.addEventListener("click", function(){ card.classList.toggle("collapsed"); });
+    states.push({ cfg: cfg, card: card, pill: pill });
+  });
+  function refresh(){
+    states.forEach(function(st){
+      var totalEl = $(st.cfg.total);
+      var t = totalEl ? parseMoney(totalEl.textContent) : null;
+      var g = st.cfg.target ? parseMoney($(st.cfg.target) && $(st.cfg.target).textContent) : 250;
+      var den = $(st.cfg.denoms), any = false;
+      if (den) den.querySelectorAll("input").forEach(function(i){ if (i.value !== "") any = true; });
+      st.card._ccMatched = false;
+      if (t === null || (!any && t === 0)){
+        st.pill.textContent = "待點算"; st.pill.className = "cc-pill"; return;
+      }
+      if (g !== null && Math.abs(t - g) < 0.005){
+        st.pill.textContent = "\u2713 已對上 " + totalEl.textContent; st.pill.className = "cc-pill ok"; st.card._ccMatched = true;
+      } else {
+        var d = (g === null) ? null : Math.round((t - g) * 100) / 100;
+        st.pill.textContent = "已數 " + totalEl.textContent + (d !== null && d !== 0 ? "（差 " + (d > 0 ? "+" : "") + d.toFixed(2) + "）" : "");
+        st.pill.className = "cc-pill diff";
+      }
+    });
+  }
+  var mo = new MutationObserver(function(){ refresh(); });
+  ["o-till", "o-actual", "o-envcount", "o-envtarget", "o-float"].forEach(function(id){
+    var el = $(id); if (el) mo.observe(el, { childList: true, characterData: true, subtree: true });
+  });
+  document.addEventListener("input", function(){ setTimeout(refresh, 0); });
+  var ve = $("view-entry");
+  if (ve) ve.addEventListener("focusin", function(e){
+    var card = (e.target && e.target.closest) ? e.target.closest(".countcard") : null;
+    states.forEach(function(st){
+      if (st.card !== card && st.card._ccMatched) st.card.classList.add("collapsed");
+    });
+  });
+  refresh();
 })();
 </script>
 </body>
