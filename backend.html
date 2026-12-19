@@ -412,27 +412,6 @@
         <div id="guide-body"></div>
       </div>
 
-      <div class="card" id="petty-card">
-        <h2><span data-i18n="pettyTitle">🧾 Petty Cash 零用金</span><span class="en">Petty Cash</span></h2>
-        <div class="hint" data-i18n="pettyHint2">這裡記的是獨立的零用金帳，和收銀機分開記。員工請款（從收銀機拿現金買東西）請填結帳表的「請款」欄，不要記在這裡。餘額低於 $100，系統會自動通知 Erica。</div>
-        <div class="rowline total"><span class="k"><span data-i18n="pettyBal">目前餘額</span> <small id="petty-store-name"></small></span><span class="v" id="petty-balance">—</span></div>
-        <div class="flag" id="petty-low-flag"></div>
-        <div id="petty-admin-balances" style="margin:4px 0"></div>
-        <label class="lbl" data-i18n="pettyStore" id="petty-store-lbl" style="display:none">店別</label>
-        <select id="petty-store" style="display:none" onchange="renderPetty()"></select>
-        <label class="lbl" data-i18n="pettyDate">日期</label>
-        <input type="date" id="petty-date">
-        <label class="lbl" data-i18n="pettyKind">類型</label>
-        <select id="petty-kind"><option value="支出" data-i18n="pettyKindOut">支出</option><option value="收入" data-i18n="pettyKindIn">收入（補充）</option></select>
-        <label class="lbl" data-i18n="pettyAmt">金額</label>
-        <div class="money"><input type="number" step="0.01" inputmode="decimal" id="petty-amount" placeholder="0.00"></div>
-        <label class="lbl" data-i18n="pettyNote">備註</label>
-        <input type="text" id="petty-note" data-i18n-ph="pettyNotePh" placeholder="例：買清潔用品">
-        <button class="btn" id="petty-add-btn" onclick="addPetty()" data-i18n="pettyAdd" style="margin-top:10px">記一筆</button>
-        <div class="flag" id="petty-flag"></div>
-        <h3 style="margin:16px 0 6px" data-i18n="pettyRecent">最近紀錄</h3>
-        <div class="scrollx"><table class="dt" id="tbl-petty"></table></div>
-      </div>
       </div>
 
       <div class="htab-panel" id="atab-panel-hr" role="tabpanel" hidden>
