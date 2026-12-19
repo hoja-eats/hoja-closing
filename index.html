@@ -43,6 +43,7 @@
   .card h2{margin:0 0 4px; font-size:16.5px; color:var(--red-dark); display:flex; align-items:center; gap:8px;}
   .card h2 .en{font-size:12px; color:var(--muted); font-weight:500;}
   .hint{font-size:12.5px; color:var(--muted); margin:2px 0 8px;}
+  .h2hint{margin:0 0 0 auto; font-weight:400; text-align:right; min-width:0;}
   .bignum{font-size:36px; font-weight:800; color:var(--red); line-height:1.2; margin:2px 0 6px;}
   label.lbl{display:block; font-size:13.5px; color:var(--muted); margin:10px 0 4px;}
   input[type="number"], input[type="text"], input[type="date"], input[type="password"], select, textarea{
@@ -348,9 +349,8 @@
         </div>
 
     <div class="card mo8">
-          <h2><span data-i18n="notesTitle">📝 備註</span> <span class="en">Notes</span></h2>
-          <div class="hint" data-i18n="notesHint">如有任何異常或需要說明的事（例：少錢、退款、設備問題），請寫在這裡；沒有就留空。</div>
-          <textarea id="f-notes" rows="3" data-i18n-ph="phNotes" placeholder="例：今晚少 $20，已重數兩次"></textarea>
+          <h2><span data-i18n="notesTitle">📝 備註</span> <span class="en">Notes</span><span class="hint h2hint" data-i18n="notesHint">異常或要交代的事寫這裡，沒有就留空</span></h2>
+          <textarea id="f-notes" rows="2" data-i18n-ph="phNotes" placeholder="例：今晚少 $20，已重數兩次"></textarea>
         </div>
     </div>
 
@@ -940,7 +940,7 @@ var I18N = {
   thDiff:{zh:"差額",en:"Diff"},
   thEnv:{zh:"袋中現金",en:"Envelope"},
   notesTitle:{zh:"📝 備註",en:"📝 Notes"},
-  notesHint:{zh:"如有任何異常或需要說明的事（例：少錢、退款、設備問題），請寫在這裡；沒有就留空。",en:"If anything unusual happened (short cash, a refund, equipment trouble), write it here. Leave blank if none."},
+  notesHint:{zh:"異常或要交代的事寫這裡，沒有就留空",en:"Anything unusual — write it here, else leave blank."},
   phNotes:{zh:"例：今晚少 $20，已重數兩次",en:"e.g. $20 short tonight, recounted twice"},
   thNotes:{zh:"備註",en:"Notes"},
   thServer:{zh:"結帳人",en:"Server"},
