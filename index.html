@@ -157,6 +157,12 @@
   #entry-sumbar .esb-k{font-size:13px; color:var(--red-dark); font-weight:700;}
   #entry-sumbar .esb-v{font-size:18px; font-weight:800; color:var(--red-dark);}
   #entry-submit-bar{position:sticky; bottom:0; z-index:14; background:var(--bg); padding:8px 0 10px;}
+#sum-strip{display:flex; flex-wrap:wrap; gap:6px 16px; align-items:baseline; justify-content:space-between; padding:2px 2px 9px; margin-bottom:9px; border-bottom:1px dashed var(--border, #d8d2cc);}
+.ss-item{display:inline-flex; gap:6px; align-items:baseline;}
+.ss-k{font-size:11px; color:var(--muted);}
+.ss-v{font-weight:700; font-size:15px;}
+.ss-main .ss-v{font-size:17px; color:var(--red);}
+.ss-week{flex:1 1 100%; font-size:11px; color:var(--muted);}
   #entry-submit-bar .btn{margin-top:6px; padding:17px; font-size:18px;}
   /* ===== 2026-12-18 步驟指引（極簡版）：Step 徽章＋編號圓點，狀態只靠顏色與勾 ===== */
   #entry-sumbar{flex-wrap:wrap;}
@@ -345,18 +351,6 @@
           <div class="flag" id="float-flag"></div>
         </div>
 
-    <div class="card mo7">
-          <h2><span data-i18n="summaryTitle">📌 今日摘要</span> <span class="en">Summary</span></h2>
-          <div class="lbl" style="margin-top:2px" data-i18n="sumEnvLbl">Envelope Cash（放進信封的錢）</div>
-          <div class="bignum" id="s-envelope">$0.00</div>
-          <div class="rowline"><span class="k"><span data-i18n="closingLbl">Closing Till</span> <small>收銀機留底</small></span><span class="v" id="s-closing">$250.00</span></div>
-          <div class="rowline"><span class="k"><span data-i18n="floatTotalLbl">留底點算</span> <small>Float Count</small></span><span class="v" id="s-float">—</span></div>
-          <div class="rowline"><span class="k"><span data-i18n="envCountLbl">Envelope 點算</span> <small>Envelope Count</small></span><span class="v" id="s-env">—</span></div>
-          <div class="rowline"><span class="k"><span data-i18n="cashTipsLbl">Cash Tips</span> <small>現金小費</small></span><span class="v" id="s-cashtips">$0.00</span></div>
-          <div class="rowline total"><span class="k"><span data-i18n="totalTipsLbl">Total Tips</span> <small>小費合計</small></span><span class="v" id="s-totalips">$0.00</span></div>
-          <div class="hint" id="s-week" style="margin-top:8px"></div>
-        </div>
-
     <div class="card mo9">
           <label style="display:flex; align-items:flex-start; gap:10px; cursor:pointer; margin:0;">
             <input type="checkbox" id="f-receipts" style="width:26px; height:26px; flex:none; margin-top:1px;">
@@ -384,7 +378,16 @@
     
 
     <div id="entry-submit-bar">
-      <button class="btn" id="btn-submit" onclick="submitForm()" data-i18n="btnSubmit">送出今日結帳 ✓</button>
+      <div id="sum-strip">
+      <span class="ss-item ss-main"><span class="ss-k" data-i18n="sumEnvLbl">Envelope Cash（放進信封的錢）</span><span class="ss-v" id="s-envelope">$0.00</span></span>
+      <span class="ss-item"><span class="ss-k"><span data-i18n="closingLbl">Closing Till</span></span><span class="ss-v" id="s-closing">$250.00</span></span>
+      <span class="ss-item"><span class="ss-k"><span data-i18n="floatTotalLbl">留底點算</span></span><span class="ss-v" id="s-float">—</span></span>
+      <span class="ss-item"><span class="ss-k"><span data-i18n="envCountLbl">Envelope 點算</span></span><span class="ss-v" id="s-env">—</span></span>
+      <span class="ss-item"><span class="ss-k"><span data-i18n="cashTipsLbl">Cash Tips</span></span><span class="ss-v" id="s-cashtips">$0.00</span></span>
+      <span class="ss-item ss-main"><span class="ss-k"><span data-i18n="totalTipsLbl">Total Tips</span></span><span class="ss-v" id="s-totalips">$0.00</span></span>
+      <div class="ss-week" id="s-week"></div>
+    </div>
+    <button class="btn" id="btn-submit" onclick="submitForm()" data-i18n="btnSubmit">送出今日結帳 ✓</button>
       <div class="hint" style="text-align:center" id="sync-note"></div>
     </div>
   </section>
