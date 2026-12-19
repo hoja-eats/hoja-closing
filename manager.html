@@ -135,12 +135,10 @@
     #view-opening.on, #view-entry.on{display:grid; grid-template-columns:1fr 1fr; column-gap:16px; align-items:start;}
     #view-opening .btn, #view-entry .btn{grid-column:1 / -1;}
     #opening-note, #sync-note{grid-column:1 / -1;}
-    /* 收店報表：左欄＝日期＋現金點算；右欄＝對帳＋POS */
-    #view-entry .card:nth-of-type(1){grid-column:1; grid-row:1;}
-    #view-entry .card:nth-of-type(2){grid-column:1; grid-row:2;}
-    #view-entry .card:nth-of-type(3){grid-column:2; grid-row:1;}
-    #view-entry .card:nth-of-type(4){grid-column:2; grid-row:2;}
-    #view-entry .card:nth-of-type(5){grid-column:2; grid-row:3;}
+    /* 收店報表：雙欄改用欄容器（2026-12-18 消右欄留白）：每欄自己直向堆疊，短欄不再被同列高卡撐出空白 */
+    #view-entry .ecol{display:flex; flex-direction:column; min-width:0;}
+    #view-entry .ecol-l{grid-column:1;}
+    #view-entry .ecol-r{grid-column:2;}
     .denom .face{width:76px; font-size:17px;}
     .denom .amt{width:104px; font-size:17px;}
   }
@@ -164,11 +162,38 @@
   #view-entry .denom{padding:9px 0;}
   #view-entry .denom input{padding:11px 6px;}
   #view-entry .rowline{padding:8px 0;}
+  /* ===== 2026-12-18 雙欄欄容器：手機單欄時還原原本作業順序 ===== */
+  @media (max-width:899px){
+    #view-entry.on{display:flex; flex-direction:column;}
+    #view-entry .ecol{display:contents;}
+    #entry-sumbar{order:0;}
+    #view-entry .card.mo1{order:1;} #view-entry .card.mo2{order:2;}
+    #view-entry .card.mo3{order:3;} #view-entry .card.mo4{order:4;}
+    #view-entry .card.mo5{order:5;} #view-entry .card.mo6{order:6;}
+    #view-entry .card.mo7{order:7;} #view-entry .card.mo8{order:8;}
+    #view-entry .card.mo9{order:9;}
+    #entry-submit-bar{order:99;}
+  }
   @media (min-width:900px){
     #entry-sumbar{grid-column:1 / -1;}
     #entry-submit-bar{grid-column:1 / -1;}
   }
 #tbl-days.no-ck .ckcol, #tbl-weeks.no-ck .ckcol{display:none}
+  /* ===== 2026-12-18 結帳版面精簡：面額兩欄格＋點算卡收合 ===== */
+  #denoms, #edenoms, #fdenoms{display:grid; grid-template-columns:1fr; column-gap:22px;}
+  @media (min-width:560px){ #denoms, #edenoms, #fdenoms{grid-template-columns:1fr 1fr;} }
+  #view-entry .denom{padding:5px 0;}
+  #view-entry .denom .face{width:46px; font-size:15px;}
+  #view-entry .denom .amt{width:66px; font-size:14.5px;}
+  #view-entry .denom input{padding:8px 4px;}
+  .countcard h2{cursor:pointer;}
+  .countcard .cc-pill{margin-left:auto; font-size:12.5px; font-weight:700; padding:3px 10px; border-radius:999px; background:#f1e9e4; color:var(--muted); white-space:nowrap;}
+  .countcard .cc-pill.ok{background:#e8f5ee; color:var(--ok);}
+  .countcard .cc-pill.diff{background:#fdf0e4; color:var(--warn);}
+  .countcard .cc-chev{flex:none; color:var(--muted); font-size:14px; transition:transform .2s;}
+  .countcard.collapsed .cc-chev{transform:rotate(-90deg);}
+  .countcard.collapsed .cb-body{display:none;}
+  @media (prefers-reduced-motion: reduce){ .countcard .cc-chev{transition:none;} }
 </style>
 </head>
 <body>
@@ -215,113 +240,136 @@
       <span class="esb-item"><span class="esb-k">淨營業額 Net Sales</span><span class="esb-v" id="esb-netsales">—</span></span>
       <span class="esb-item"><span class="esb-k">開早差額 Opening Diff</span><span class="esb-v" id="esb-opendiff">—</span></span>
     </aside>
-    <div class="card">
-      <h2 data-i18n="dateServerTitle">📅 日期與結帳人</h2>
-      <div class="grid2">
-        <div><label class="lbl" data-i18n="lblDate">日期 Date</label><input type="date" id="f-date"></div>
-        <div><label class="lbl" data-i18n="lblServer">結帳人 Server Name</label><input type="text" id="f-server" placeholder="例：Carman" data-i18n-ph="phServer"></div>
-      </div>
-      <div class="hint" id="f-weekday"></div>
+
+    <div class="ecol ecol-l">
+    <div class="card mo1">
+          <h2 data-i18n="dateServerTitle">📅 日期與結帳人</h2>
+          <div class="grid2">
+            <div><label class="lbl" data-i18n="lblDate">日期 Date</label><input type="date" id="f-date"></div>
+            <div><label class="lbl" data-i18n="lblServer">結帳人 Server Name</label><input type="text" id="f-server" placeholder="例：Carman" data-i18n-ph="phServer"></div>
+          </div>
+          <div class="hint" id="f-weekday"></div>
+        </div>
+
+    <div class="card mo2">
+          <h2><span data-i18n="cashCountTitle">💵 現金點算</span> <span class="en">Cash Count</span></h2>
+          <div class="hint" data-i18n="cashCountHint">輸入每種面額的張數／個數，金額自動計算。</div>
+          <div id="denoms"></div>
+          <div class="rowline total"><span class="k"><span data-i18n="tillTotal">Till Total</span> <small>收銀機現金總額</small></span><span class="v" id="o-till">$0.00</span></div>
+        </div>
+
+    <div class="card mo6">
+          <h2 data-i18n="posTitle">📟 POS 數據與小費點算</h2>
+          <div class="zscan-box">
+            <button type="button" class="btn2" onclick="document.getElementById('zscan-file').click()">📷 <span data-i18n="scanBtn">拍 Z Report 掃描帶入</span></button>
+            <input type="file" id="zscan-file" accept="image/*" capture="environment" style="display:none" onchange="zscanPhoto(this)">
+            <div class="hint" data-i18n="scanHint">把 POS 日結報表（Z Report）印出來拍照，系統會掃描數字自動帶入下面的欄位（黃底），請逐項核對無誤再送出；掃描不到也可以照常手動輸入。</div>
+            <div class="flag" id="zscan-status"></div>
+          </div>
+          <label class="lbl" data-i18n="lblCashSales">Report Cash Sales（POS 報表現金營業額）</label>
+          <div class="money"><input type="number" step="0.01" inputmode="decimal" id="f-cashsales" placeholder="0.00"></div>
+          <label class="lbl" data-i18n="lblCardTips">Card Tips（刷卡小費，POS 報表）</label>
+          <div class="money"><input type="number" step="0.01" inputmode="decimal" id="f-cardtips" placeholder="0.00"></div>
+          <label class="lbl" data-i18n="lblNetSales">Today Net Sales（今日淨營業額，POS 報表）</label>
+          <div class="money"><input type="number" step="0.01" inputmode="decimal" id="f-netsales" placeholder="0.00"></div>
+          <label class="lbl" data-i18n="lblTakeout">Takeout Sales (Other)（外帶／外送平台營業額）</label>
+          <div class="money"><input type="number" step="0.01" inputmode="decimal" id="f-takeout" placeholder="0.00"></div>
+          <div id="ck-block" style="display:none">
+          <label class="lbl" data-i18n="lblCk">Central Kitchen Sales（中央廚房：一、三店訂貨）</label>
+          <div class="money"><input type="number" step="0.01" inputmode="decimal" id="f-ck" placeholder="0.00"></div>
+          </div>
+          <label class="lbl" data-i18n="lblCardSales">Credit/Debit（刷卡實收，POS 報表）</label>
+          <div class="money"><input type="number" step="0.01" inputmode="decimal" id="f-cardsales" placeholder="0.00"></div>
+          <div style="margin-top:10px">
+            <div class="rowline"><span class="k"><span data-i18n="cashTipsLbl">Cash Tips</span> <small>現金小費（自動）</small></span><span class="v" id="o-cashtips">$0.00</span></div>
+            <div class="rowline total"><span class="k"><span data-i18n="totalTipsLbl">Total Tips</span> <small>小費合計</small></span><span class="v" id="o-totalips">$0.00</span></div>
+            <div class="rowline"><span class="k"><span data-i18n="dineInLbl">Dine In Net Sales</span> <small>內用淨營業額（自動）</small></span><span class="v" id="o-dinein">$0.00</span></div>
+            <div class="rowline"><span class="k"><span data-i18n="tipsPctLbl">Tips %</span> <small>小費佔內用營業額</small></span><span class="v" id="o-tipspct">0.0%</span></div>
+          </div>
+          <div class="flag" id="flag-box"></div>
+        </div>
+
+    <div class="card mo8">
+          <h2><span data-i18n="notesTitle">📝 備註</span> <span class="en">Notes</span></h2>
+          <div class="hint" data-i18n="notesHint">如有任何異常或需要說明的事（例：少錢、退款、設備問題），請寫在這裡；沒有就留空。</div>
+          <textarea id="f-notes" rows="3" data-i18n-ph="phNotes" placeholder="例：今晚少 $20，已重數兩次"></textarea>
+        </div>
     </div>
 
-    <div class="card">
-      <h2><span data-i18n="cashCountTitle">💵 現金點算</span> <span class="en">Cash Count</span></h2>
-      <div class="hint" data-i18n="cashCountHint">輸入每種面額的張數／個數，金額自動計算。</div>
-      <div id="denoms"></div>
-      <div class="rowline total"><span class="k"><span data-i18n="tillTotal">Till Total</span> <small>收銀機現金總額</small></span><span class="v" id="o-till">$0.00</span></div>
+    <div class="ecol ecol-r">
+    <div class="card mo3">
+          <h2 data-i18n="reconcileTitle">🧾 現金收支與留底對帳</h2>
+          <div class="rowline"><span class="k"><span data-i18n="openCashLbl">開早現金金額</span> <small>Opening Cash</small></span><span class="v" id="o-opencash">—</span></div>
+          <div class="hint" id="o-openinfo">由「開店點算」分頁帶入</div>
+          <label class="lbl" data-i18n="openDiffLbl">開早金額差額（少錢填負數、多錢填正數；有開店點算時自動帶入）</label>
+          <div class="money"><input type="number" step="0.01" inputmode="decimal" id="f-opendiff" placeholder="0.00"></div>
+          <label class="lbl" data-i18n="claimsLbl">請款／現金入帳：選方向、金額填正數（請款＝從收銀機拿現金出去買東西或還墊款；入帳＝現金放回收銀機）</label>
+          <div class="claimrow"><div class="money"><input type="number" step="0.01" min="0" inputmode="decimal" id="f-c1" placeholder="0.00"></div><select id="f-c1s" class="claimsign"><option value="1" data-i18n="claimOut">＋ 請款</option><option value="-1" data-i18n="claimIn">－ 入帳</option></select><input type="text" id="f-c1n" placeholder="備註 1（例：Chefco (Bill)）" data-i18n-ph="phNote1"></div>
+          <div class="claimrow"><div class="money"><input type="number" step="0.01" min="0" inputmode="decimal" id="f-c2" placeholder="0.00"></div><select id="f-c2s" class="claimsign"><option value="1" data-i18n="claimOut">＋ 請款</option><option value="-1" data-i18n="claimIn">－ 入帳</option></select><input type="text" id="f-c2n" placeholder="備註 2" data-i18n-ph="phNote2"></div>
+          <div class="claimrow"><div class="money"><input type="number" step="0.01" min="0" inputmode="decimal" id="f-c3" placeholder="0.00"></div><select id="f-c3s" class="claimsign"><option value="1" data-i18n="claimOut">＋ 請款</option><option value="-1" data-i18n="claimIn">－ 入帳</option></select><input type="text" id="f-c3n" placeholder="備註 3" data-i18n-ph="phNote3"></div>
+          <div style="margin-top:10px">
+            <div class="rowline"><span class="k"><span data-i18n="actualCash">實際總現金</span> <small>Actual Cash</small></span><span class="v" id="o-actual">$0.00</span></div>
+            <div class="rowline"><span class="k"><span data-i18n="floatLbl2">固定留底零用金</span> <small>Float</small></span><span class="v">$250.00</span></div>
+            <div class="rowline total"><span class="k"><span data-i18n="envelopeLbl">Envelope Cash</span> <small>袋中現金</small></span><span class="v" id="o-envelope">$0.00</span></div>
+            <div class="rowline"><span class="k"><span data-i18n="closingLbl">Closing Till</span> <small>留底確認</small></span><span class="v" id="o-closing">$250.00</span></div>
+          </div>
+        </div>
+
+    <div class="card mo4">
+          <h2><span data-i18n="envCountTitle">✉️ Envelope Cash 點算</span> <span class="en">Envelope Count</span></h2>
+          <div class="hint" data-i18n="envCountHint">把要放進信封的現金逐面額數一次，金額一定要對等：合計須等於上方 Envelope Cash；對不上先重數一次，差額會註記在紀錄上。</div>
+          <div id="edenoms"></div>
+          <div class="rowline total"><span class="k"><span data-i18n="envCountTotalLbl">點算合計</span> <small>Counted Total</small></span><span class="v" id="o-envcount">$0.00</span></div>
+          <div class="rowline"><span class="k"><span data-i18n="envelopeLbl">Envelope Cash</span> <small>Target</small></span><span class="v" id="o-envtarget">$0.00</span></div>
+          <div class="flag" id="env-flag"></div>
+        </div>
+
+    <div class="card mo5" id="floatCard">
+          <h2><span data-i18n="floatTitle">🧮 留底 $250 點算</span> <span class="en">Float Count</span></h2>
+          <div class="hint" data-i18n="floatHint">把要留在錢箱裡的零錢逐面額輸入，金額一定要對等：合計須為 $250；對不上先重數一次，差額會註記在紀錄上。</div>
+          <div id="fdenoms"></div>
+          <div class="rowline total"><span class="k"><span data-i18n="floatTotalLbl">留底合計</span> <small>Float Total</small></span><span class="v" id="o-float">$0.00</span></div>
+          <div class="rowline"><span class="k"><span data-i18n="floatTargetLbl">目標留底</span> <small>Target</small></span><span class="v">$250.00</span></div>
+          <div class="flag" id="float-flag"></div>
+        </div>
+
+    <div class="card mo7">
+          <h2><span data-i18n="summaryTitle">📌 今日摘要</span> <span class="en">Summary</span></h2>
+          <div class="lbl" style="margin-top:2px" data-i18n="sumEnvLbl">Envelope Cash（放進信封的錢）</div>
+          <div class="bignum" id="s-envelope">$0.00</div>
+          <div class="rowline"><span class="k"><span data-i18n="closingLbl">Closing Till</span> <small>收銀機留底</small></span><span class="v" id="s-closing">$250.00</span></div>
+          <div class="rowline"><span class="k"><span data-i18n="floatTotalLbl">留底點算</span> <small>Float Count</small></span><span class="v" id="s-float">—</span></div>
+          <div class="rowline"><span class="k"><span data-i18n="envCountLbl">Envelope 點算</span> <small>Envelope Count</small></span><span class="v" id="s-env">—</span></div>
+          <div class="rowline"><span class="k"><span data-i18n="cashTipsLbl">Cash Tips</span> <small>現金小費</small></span><span class="v" id="s-cashtips">$0.00</span></div>
+          <div class="rowline total"><span class="k"><span data-i18n="totalTipsLbl">Total Tips</span> <small>小費合計</small></span><span class="v" id="s-totalips">$0.00</span></div>
+          <div class="hint" id="s-week" style="margin-top:8px"></div>
+        </div>
+
+    <div class="card mo9">
+          <label style="display:flex; align-items:flex-start; gap:10px; cursor:pointer; margin:0;">
+            <input type="checkbox" id="f-receipts" style="width:26px; height:26px; flex:none; margin-top:1px;">
+            <span style="font-size:17px; font-weight:700; line-height:1.35;"><span data-i18n="receiptsQ">今天的廠商收據都掃描了嗎？</span><br><small class="muted" style="font-weight:400;">Have all of today's vendor receipts been scanned?</small></span>
+          </label>
+        </div>
     </div>
 
-    <div class="card">
-      <h2 data-i18n="reconcileTitle">🧾 現金收支與留底對帳</h2>
-      <div class="rowline"><span class="k"><span data-i18n="openCashLbl">開早現金金額</span> <small>Opening Cash</small></span><span class="v" id="o-opencash">—</span></div>
-      <div class="hint" id="o-openinfo">由「開店點算」分頁帶入</div>
-      <label class="lbl" data-i18n="openDiffLbl">開早金額差額（少錢填負數、多錢填正數；有開店點算時自動帶入）</label>
-      <div class="money"><input type="number" step="0.01" inputmode="decimal" id="f-opendiff" placeholder="0.00"></div>
-      <label class="lbl" data-i18n="claimsLbl">請款／現金入帳：選方向、金額填正數（請款＝從收銀機拿現金出去買東西或還墊款；入帳＝現金放回收銀機）</label>
-      <div class="claimrow"><div class="money"><input type="number" step="0.01" min="0" inputmode="decimal" id="f-c1" placeholder="0.00"></div><select id="f-c1s" class="claimsign"><option value="1" data-i18n="claimOut">＋ 請款</option><option value="-1" data-i18n="claimIn">－ 入帳</option></select><input type="text" id="f-c1n" placeholder="備註 1（例：Chefco (Bill)）" data-i18n-ph="phNote1"></div>
-      <div class="claimrow"><div class="money"><input type="number" step="0.01" min="0" inputmode="decimal" id="f-c2" placeholder="0.00"></div><select id="f-c2s" class="claimsign"><option value="1" data-i18n="claimOut">＋ 請款</option><option value="-1" data-i18n="claimIn">－ 入帳</option></select><input type="text" id="f-c2n" placeholder="備註 2" data-i18n-ph="phNote2"></div>
-      <div class="claimrow"><div class="money"><input type="number" step="0.01" min="0" inputmode="decimal" id="f-c3" placeholder="0.00"></div><select id="f-c3s" class="claimsign"><option value="1" data-i18n="claimOut">＋ 請款</option><option value="-1" data-i18n="claimIn">－ 入帳</option></select><input type="text" id="f-c3n" placeholder="備註 3" data-i18n-ph="phNote3"></div>
-      <div style="margin-top:10px">
-        <div class="rowline"><span class="k"><span data-i18n="actualCash">實際總現金</span> <small>Actual Cash</small></span><span class="v" id="o-actual">$0.00</span></div>
-        <div class="rowline"><span class="k"><span data-i18n="floatLbl2">固定留底零用金</span> <small>Float</small></span><span class="v">$250.00</span></div>
-        <div class="rowline total"><span class="k"><span data-i18n="envelopeLbl">Envelope Cash</span> <small>袋中現金</small></span><span class="v" id="o-envelope">$0.00</span></div>
-        <div class="rowline"><span class="k"><span data-i18n="closingLbl">Closing Till</span> <small>留底確認</small></span><span class="v" id="o-closing">$250.00</span></div>
-      </div>
-    </div>
+    
 
-    <div class="card">
-      <h2><span data-i18n="envCountTitle">✉️ Envelope Cash 點算</span> <span class="en">Envelope Count</span></h2>
-      <div class="hint" data-i18n="envCountHint">把要放進信封的現金逐面額數一次，金額一定要對等：合計須等於上方 Envelope Cash；對不上先重數一次，差額會註記在紀錄上。</div>
-      <div id="edenoms"></div>
-      <div class="rowline total"><span class="k"><span data-i18n="envCountTotalLbl">點算合計</span> <small>Counted Total</small></span><span class="v" id="o-envcount">$0.00</span></div>
-      <div class="rowline"><span class="k"><span data-i18n="envelopeLbl">Envelope Cash</span> <small>Target</small></span><span class="v" id="o-envtarget">$0.00</span></div>
-      <div class="flag" id="env-flag"></div>
-    </div>
+    
 
-    <div class="card" id="floatCard">
-      <h2><span data-i18n="floatTitle">🧮 留底 $250 點算</span> <span class="en">Float Count</span></h2>
-      <div class="hint" data-i18n="floatHint">把要留在錢箱裡的零錢逐面額輸入，金額一定要對等：合計須為 $250；對不上先重數一次，差額會註記在紀錄上。</div>
-      <div id="fdenoms"></div>
-      <div class="rowline total"><span class="k"><span data-i18n="floatTotalLbl">留底合計</span> <small>Float Total</small></span><span class="v" id="o-float">$0.00</span></div>
-      <div class="rowline"><span class="k"><span data-i18n="floatTargetLbl">目標留底</span> <small>Target</small></span><span class="v">$250.00</span></div>
-      <div class="flag" id="float-flag"></div>
-    </div>
+    
 
-    <div class="card">
-      <h2 data-i18n="posTitle">📟 POS 數據與小費點算</h2>
-      <div class="zscan-box">
-        <button type="button" class="btn2" onclick="document.getElementById('zscan-file').click()">📷 <span data-i18n="scanBtn">拍 Z Report 掃描帶入</span></button>
-        <input type="file" id="zscan-file" accept="image/*" capture="environment" style="display:none" onchange="zscanPhoto(this)">
-        <div class="hint" data-i18n="scanHint">把 POS 日結報表（Z Report）印出來拍照，系統會掃描數字自動帶入下面的欄位（黃底），請逐項核對無誤再送出；掃描不到也可以照常手動輸入。</div>
-        <div class="flag" id="zscan-status"></div>
-      </div>
-      <label class="lbl" data-i18n="lblCashSales">Report Cash Sales（POS 報表現金營業額）</label>
-      <div class="money"><input type="number" step="0.01" inputmode="decimal" id="f-cashsales" placeholder="0.00"></div>
-      <label class="lbl" data-i18n="lblCardTips">Card Tips（刷卡小費，POS 報表）</label>
-      <div class="money"><input type="number" step="0.01" inputmode="decimal" id="f-cardtips" placeholder="0.00"></div>
-      <label class="lbl" data-i18n="lblNetSales">Today Net Sales（今日淨營業額，POS 報表）</label>
-      <div class="money"><input type="number" step="0.01" inputmode="decimal" id="f-netsales" placeholder="0.00"></div>
-      <label class="lbl" data-i18n="lblTakeout">Takeout Sales (Other)（外帶／外送平台營業額）</label>
-      <div class="money"><input type="number" step="0.01" inputmode="decimal" id="f-takeout" placeholder="0.00"></div>
-      <div id="ck-block" style="display:none">
-      <label class="lbl" data-i18n="lblCk">Central Kitchen Sales（中央廚房：一、三店訂貨）</label>
-      <div class="money"><input type="number" step="0.01" inputmode="decimal" id="f-ck" placeholder="0.00"></div>
-      </div>
-      <label class="lbl" data-i18n="lblCardSales">Credit/Debit（刷卡實收，POS 報表）</label>
-      <div class="money"><input type="number" step="0.01" inputmode="decimal" id="f-cardsales" placeholder="0.00"></div>
-      <div style="margin-top:10px">
-        <div class="rowline"><span class="k"><span data-i18n="cashTipsLbl">Cash Tips</span> <small>現金小費（自動）</small></span><span class="v" id="o-cashtips">$0.00</span></div>
-        <div class="rowline total"><span class="k"><span data-i18n="totalTipsLbl">Total Tips</span> <small>小費合計</small></span><span class="v" id="o-totalips">$0.00</span></div>
-        <div class="rowline"><span class="k"><span data-i18n="dineInLbl">Dine In Net Sales</span> <small>內用淨營業額（自動）</small></span><span class="v" id="o-dinein">$0.00</span></div>
-        <div class="rowline"><span class="k"><span data-i18n="tipsPctLbl">Tips %</span> <small>小費佔內用營業額</small></span><span class="v" id="o-tipspct">0.0%</span></div>
-      </div>
-      <div class="flag" id="flag-box"></div>
-    </div>
+    
 
-    <div class="card">
-      <h2><span data-i18n="summaryTitle">📌 今日摘要</span> <span class="en">Summary</span></h2>
-      <div class="lbl" style="margin-top:2px" data-i18n="sumEnvLbl">Envelope Cash（放進信封的錢）</div>
-      <div class="bignum" id="s-envelope">$0.00</div>
-      <div class="rowline"><span class="k"><span data-i18n="closingLbl">Closing Till</span> <small>收銀機留底</small></span><span class="v" id="s-closing">$250.00</span></div>
-      <div class="rowline"><span class="k"><span data-i18n="floatTotalLbl">留底點算</span> <small>Float Count</small></span><span class="v" id="s-float">—</span></div>
-      <div class="rowline"><span class="k"><span data-i18n="envCountLbl">Envelope 點算</span> <small>Envelope Count</small></span><span class="v" id="s-env">—</span></div>
-      <div class="rowline"><span class="k"><span data-i18n="cashTipsLbl">Cash Tips</span> <small>現金小費</small></span><span class="v" id="s-cashtips">$0.00</span></div>
-      <div class="rowline total"><span class="k"><span data-i18n="totalTipsLbl">Total Tips</span> <small>小費合計</small></span><span class="v" id="s-totalips">$0.00</span></div>
-      <div class="hint" id="s-week" style="margin-top:8px"></div>
-    </div>
+    
 
-    <div class="card">
-      <h2><span data-i18n="notesTitle">📝 備註</span> <span class="en">Notes</span></h2>
-      <div class="hint" data-i18n="notesHint">如有任何異常或需要說明的事（例：少錢、退款、設備問題），請寫在這裡；沒有就留空。</div>
-      <textarea id="f-notes" rows="3" data-i18n-ph="phNotes" placeholder="例：今晚少 $20，已重數兩次"></textarea>
-    </div>
+    
 
-    <div class="card">
-      <label style="display:flex; align-items:flex-start; gap:10px; cursor:pointer; margin:0;">
-        <input type="checkbox" id="f-receipts" style="width:26px; height:26px; flex:none; margin-top:1px;">
-        <span style="font-size:17px; font-weight:700; line-height:1.35;"><span data-i18n="receiptsQ">今天的廠商收據都掃描了嗎？</span><br><small class="muted" style="font-weight:400;">Have all of today's vendor receipts been scanned?</small></span>
-      </label>
-    </div>
+    
+
+    
+
+    
 
     <div id="entry-submit-bar">
       <button class="btn" id="btn-submit" onclick="submitForm()" data-i18n="btnSubmit">送出今日結帳 ✓</button>
@@ -2513,6 +2561,66 @@ if (!configured){
     }
     mirrorEntry();
   }
+})();
+</script>
+<script>
+/* 2026-12-18 點算卡收合＋狀態 pill（純版面，不碰任何計算與送出邏輯） */
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function parseMoney(x){ var n = parseFloat(String(x == null ? "" : x).replace(/[^0-9.\-]/g, "")); return isNaN(n) ? null : n; }
+  var cards = [
+    { denoms: "denoms", total: "o-till", target: "o-actual" },
+    { denoms: "edenoms", total: "o-envcount", target: "o-envtarget" },
+    { denoms: "fdenoms", total: "o-float", target: null }
+  ];
+  var states = [];
+  cards.forEach(function(cfg){
+    var den = $(cfg.denoms); if (!den) return;
+    var card = den.closest(".card"); if (!card) return;
+    card.classList.add("countcard");
+    Array.prototype.slice.call(card.children).forEach(function(ch){
+      if (ch.tagName !== "H2") ch.classList.add("cb-body");
+    });
+    var h2 = card.querySelector("h2"); if (!h2) return;
+    var pill = document.createElement("span"); pill.className = "cc-pill"; pill.textContent = "待點算";
+    var chev = document.createElement("span"); chev.className = "cc-chev"; chev.textContent = "\u25be";
+    h2.appendChild(pill); h2.appendChild(chev);
+    h2.addEventListener("click", function(){ card.classList.toggle("collapsed"); });
+    states.push({ cfg: cfg, card: card, pill: pill });
+  });
+  function refresh(){
+    states.forEach(function(st){
+      var totalEl = $(st.cfg.total);
+      var t = totalEl ? parseMoney(totalEl.textContent) : null;
+      var g = st.cfg.target ? parseMoney($(st.cfg.target) && $(st.cfg.target).textContent) : 250;
+      var den = $(st.cfg.denoms), any = false;
+      if (den) den.querySelectorAll("input").forEach(function(i){ if (i.value !== "") any = true; });
+      st.card._ccMatched = false;
+      if (t === null || (!any && t === 0)){
+        st.pill.textContent = "待點算"; st.pill.className = "cc-pill"; return;
+      }
+      if (g !== null && Math.abs(t - g) < 0.005){
+        st.pill.textContent = "\u2713 已對上 " + totalEl.textContent; st.pill.className = "cc-pill ok"; st.card._ccMatched = true;
+      } else {
+        var d = (g === null) ? null : Math.round((t - g) * 100) / 100;
+        st.pill.textContent = "已數 " + totalEl.textContent + (d !== null && d !== 0 ? "（差 " + (d > 0 ? "+" : "") + d.toFixed(2) + "）" : "");
+        st.pill.className = "cc-pill diff";
+      }
+    });
+  }
+  var mo = new MutationObserver(function(){ refresh(); });
+  ["o-till", "o-actual", "o-envcount", "o-envtarget", "o-float"].forEach(function(id){
+    var el = $(id); if (el) mo.observe(el, { childList: true, characterData: true, subtree: true });
+  });
+  document.addEventListener("input", function(){ setTimeout(refresh, 0); });
+  var ve = $("view-entry");
+  if (ve) ve.addEventListener("focusin", function(e){
+    var card = (e.target && e.target.closest) ? e.target.closest(".countcard") : null;
+    states.forEach(function(st){
+      if (st.card !== card && st.card._ccMatched) st.card.classList.add("collapsed");
+    });
+  });
+  refresh();
 })();
 </script>
 <style>#tab-opening,#tab-entry{display:none!important}</style>
