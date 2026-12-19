@@ -215,6 +215,37 @@
   .countcard .cc-chev{flex:none; color:var(--muted); font-size:14px; transition:transform .2s;}
   .countcard.collapsed .cc-chev{transform:rotate(-90deg);}
   .countcard.collapsed .cb-body{display:none;}
+  /* ===== 2026-12-18 手機版面：凍結頭尾瘦身（≤899px 才套用，iPad 版面不變） ===== */
+  @media (max-width:899px){
+    header.top{padding:10px 14px 8px;}
+    header.top .logo{height:26px;}
+    header.top .logo-badge{padding:4px 8px; margin:1px 10px 0 0;}
+    header.top h1{font-size:17px;}
+    header.top .sub{display:none;}
+    .tabs{margin-top:8px; gap:6px;}
+    .tabs button{padding:6px 0; font-size:13.5px;}
+    .mgrbtn{margin-top:6px; padding:7px 0; font-size:14px;}
+    #entry-sumbar{padding:6px 10px; gap:4px 8px; margin-top:8px; border-radius:10px;}
+    #entry-sumbar .esb-k{font-size:11px;}
+    #entry-sumbar .esb-v{font-size:15px;}
+    .esb-steps{gap:4px; margin-top:2px;}
+    .esb-dot{height:22px; font-size:12px;}
+    #entry-submit-bar{padding:6px 0 calc(8px + env(safe-area-inset-bottom));}
+    #sum-strip{display:grid; grid-template-columns:1fr 1fr 1fr; gap:5px 8px; padding:0 2px 6px; margin-bottom:6px;}
+    #sum-strip .ss-item{flex-direction:column; align-items:flex-start; gap:0;}
+    #sum-strip .ss-k{font-size:10px; white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis;}
+    #sum-strip .ss-v{font-size:13.5px;}
+    #sum-strip .ss-main .ss-v{font-size:15px;}
+    #sum-strip .ss-week{font-size:10.5px;}
+    #entry-submit-bar .btn{padding:12px; font-size:16.5px; margin-top:4px;}
+    #sync-note{font-size:11px; margin-top:5px; line-height:1.35;}
+    #opening-submit-bar{padding:6px 0 calc(8px + env(safe-area-inset-bottom));}
+    #osum-strip{gap:4px 10px; padding:0 2px 6px; margin-bottom:6px;}
+    #opening-submit-bar .btn{padding:12px; font-size:16.5px; margin-top:4px;}
+    #opening-note{font-size:11px; margin-top:5px; line-height:1.35;}
+    #view-entry .card{margin-top:12px; padding:13px 14px;}
+    #view-opening .card{margin-top:12px; padding:13px 14px;}
+  }
   @media (prefers-reduced-motion: reduce){ .countcard .cc-chev{transition:none;} }
 </style>
 </head>
@@ -266,7 +297,7 @@
   <section id="view-entry" class="view">
     <aside id="entry-sumbar">
       <span class="esb-item"><span class="esb-k">淨營業額 Net Sales</span><span class="esb-v" id="esb-netsales">—</span></span>
-      <span class="esb-item"><span class="esb-k">開早差額 Opening Diff</span><span class="esb-v" id="esb-opendiff">—</span></span>
+      <span class="esb-item"><span class="esb-k">信封差額 Envelope Diff</span><span class="esb-v" id="esb-opendiff">—</span></span>
       <div class="esb-steps" id="esb-steps"></div>
     </aside>
 
@@ -2571,10 +2602,27 @@ if (!configured){
     }
   };
   function mirrorEntry(){
-    var ns = $("f-netsales"), od = $("f-opendiff");
+    var ns = $("f-netsales");
     var a = $("esb-netsales"), b = $("esb-opendiff");
     if (a && ns) a.textContent = ns.value !== "" ? "$" + ns.value : "—";
-    if (b && od) b.textContent = od.value !== "" ? "$" + od.value : "—";
+    if (b){
+      var counted = false, ed = $("edenoms");
+      if (ed){
+        var ins = ed.querySelectorAll("input");
+        for (var i = 0; i < ins.length; i++){ if (parseFloat(ins[i].value) > 0){ counted = true; break; } }
+      }
+      var ct = $("o-envcount"), tg = $("o-envtarget");
+      if (!counted || !ct || !tg){ b.textContent = "—"; }
+      else {
+        var c = parseFloat(String(ct.textContent).replace(/[^0-9.\-]/g, ""));
+        var t = parseFloat(String(tg.textContent).replace(/[^0-9.\-]/g, ""));
+        if (isNaN(c) || isNaN(t)){ b.textContent = "—"; }
+        else {
+          var d = Math.round((c - t) * 100) / 100;
+          b.textContent = (d > 0 ? "+$" : d < 0 ? "-$" : "$") + Math.abs(d).toFixed(2);
+        }
+      }
+    }
   }
   var ev = $("view-entry"), sb = $("entry-sumbar");
   if (ev && sb){
