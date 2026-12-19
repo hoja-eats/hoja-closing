@@ -2595,8 +2595,8 @@ if (!configured){
 
 <script>
 /* 2026-12-18 步驟指引極簡版（純指引層：只讀欄位狀態切換徽章顏色，不碰計算與送出邏輯）
-   定版編號（Erica）：1 日期 → 2 點算現金（現金點算/對帳/Envelope/留底）→ 3 POS → 4 收據勾選 → 5 送出。
-   今日摘要只是看，不算步驟：不掛徽章、不進進度列。 */
+   定版編號（Erica）：共 4 步——1 日期 → 2 點算現金（現金點算/對帳/Envelope/留底）→ 3 POS → 4 收據勾選。
+   今日摘要只是看、送出只是最後的按鈕，都不算步驟：不掛徽章、不進進度列（圓點共 4 顆）。 */
 (function(){
   function $(id){ return document.getElementById(id); }
   function cardOf(el){ return el ? el.closest(".card") : null; }
@@ -2654,11 +2654,10 @@ if (!configured){
     var bar = $("esb-steps");
     if (bar){
       var html = "";
-      for (var i = 0; i < 5; i++){
+      for (var i = 0; i < 4; i++){
         var cls = "esb-dot", txt = String(i + 1);
-        if (i < 4 && st.list[i]){ cls += " done"; txt = "\u2713"; }
+        if (st.list[i]){ cls += " done"; txt = "\u2713"; }
         else if (i === firstBad){ cls += " cur"; }
-        else if (i === 4 && firstBad === -1){ cls += " done"; txt = "\u2713"; }
         html += '<span class="' + cls + '">' + txt + "</span>";
       }
       if (bar._h !== html){ bar.innerHTML = html; bar._h = html; }
