@@ -649,8 +649,8 @@ var allOpenings = [];
 var entryLoadedFor = "";
 
 function loadCfg(){
-  try{ var c = JSON.parse(storeGet(LS_CFG) || "{}"); return { endpoint: c.endpoint||"https://script.google.com/macros/s/AKfycbxO6lz_u4VRalfLfmGfIVCT5vTpPTKRIP2QYVaAsqe28KD_0vlWm0C0jO7fS-jrrGOCxQ/exec", pin: c.pin||"1234", store: c.store||"一店", lang: c.lang||"zh" }; }
-  catch(e){ return { endpoint:"https://script.google.com/macros/s/AKfycbxO6lz_u4VRalfLfmGfIVCT5vTpPTKRIP2QYVaAsqe28KD_0vlWm0C0jO7fS-jrrGOCxQ/exec", pin:"1234", store:"一店", lang:"zh" }; }
+  try{ var c = JSON.parse(storeGet(LS_CFG) || "{}"); return { endpoint: c.endpoint||"https://script.google.com/macros/s/AKfycbxO6lz_u4VRalfLfmGfIVCT5vTpPTKRIP2QYVaAsqe28KD_0vlWm0C0jO7fS-jrrGOCxQ/exec", pin: c.pin||"", store: c.store||"一店", lang: c.lang||"zh" }; }
+  catch(e){ return { endpoint:"https://script.google.com/macros/s/AKfycbxO6lz_u4VRalfLfmGfIVCT5vTpPTKRIP2QYVaAsqe28KD_0vlWm0C0jO7fS-jrrGOCxQ/exec", pin:"", store:"一店", lang:"zh" }; }
 }
 function saveCfg(){ storeSet(LS_CFG, JSON.stringify(cfg)); }
 
@@ -711,7 +711,7 @@ var I18N = {
   sumEnvLbl:{zh:"Envelope Cash（放進信封的錢）",en:"Envelope Cash (cash to put in the envelope)"},
   btnSubmit:{zh:"送出今日結帳 ✓",en:"Submit Closing ✓"},
   pinTitle:{zh:"🔐 後台登入",en:"🔐 Dashboard Login"},
-  pinHint:{zh:"請輸入管理密碼（預設 1234，可在「設定」更改）。",en:"Enter the manager password (default 1234 — change it in Settings)."},
+  pinHint:{zh:"請輸入管理密碼。",en:"Enter the manager password."},
   btnPin:{zh:"進入後台",en:"Enter Dashboard"},
   rng7:{zh:"近 7 天",en:"Last 7 days"},
   rng28:{zh:"近 4 週",en:"Last 4 weeks"},
@@ -1526,7 +1526,7 @@ function showView(v){
   window.scrollTo(0,0);
 }
 function trySetupPin(){
-  if ($("setup-pin-input").value === cfg.pin){
+  if (cfg.pin && $("setup-pin-input").value === cfg.pin){
     setupUnlocked = true;
     showView("setup");
   } else {
