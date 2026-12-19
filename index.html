@@ -165,10 +165,7 @@
 .ss-week{flex:1 1 100%; font-size:11px; color:var(--muted);}
 #opening-submit-bar{position:sticky; bottom:0; z-index:14; background:var(--bg); padding:8px 0 10px;}
 #osum-strip{display:flex; flex-wrap:wrap; gap:6px 16px; align-items:baseline; justify-content:space-between; padding:2px 2px 9px; margin-bottom:9px; border-bottom:1px dashed var(--border, #d8d2cc);}
-@media (min-width:900px){
-  .ogrid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; align-items:start;}
-  .ogrid .card{margin-bottom:0;}
-}
+#opening-submit-bar{grid-column:1 / -1;}
   #entry-submit-bar .btn{margin-top:6px; padding:17px; font-size:18px;}
   /* ===== 2026-12-18 步驟指引（極簡版）：Step 徽章＋編號圓點，狀態只靠顏色與勾 ===== */
   #entry-sumbar{flex-wrap:wrap;}
@@ -238,7 +235,6 @@
 
   <!-- ============ 開店點算 ============ -->
   <section id="view-opening" class="view">
-    <div class="ogrid">
     <div class="card">
       <h2><span data-i18n="openingTitle">🌅 開店現金點算表</span> <span class="en">Opening Cash Count</span></h2>
       <div class="hint" data-i18n="openingHint">開店人員早上點算收銀機（Cashier）現金，輸入每種面額的張數／個數。送出後，金額會自動帶入「收店報表」的開早現金金額。</div>
@@ -253,7 +249,6 @@
       <div class="rowline total"><span class="k"><span data-i18n="openingTotal">開店現金總額</span> <small>Opening Cash</small></span><span class="v" id="o-opentotal">$0.00</span></div>
       <div class="rowline"><span class="k"><span data-i18n="floatLbl">應有留底</span> <small>Float</small></span><span class="v">$250.00</span></div>
       <div class="rowline"><span class="k"><span data-i18n="diffLbl">差額</span> <small>多錢 (+)／少錢 (−)</small></span><span class="v" id="o-opendiff">$0.00</span></div>
-    </div>
     </div>
     <div id="opening-submit-bar">
       <div id="osum-strip">
