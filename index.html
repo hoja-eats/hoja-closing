@@ -163,6 +163,12 @@
 .ss-v{font-weight:700; font-size:15px;}
 .ss-main .ss-v{font-size:17px; color:var(--red);}
 .ss-week{flex:1 1 100%; font-size:11px; color:var(--muted);}
+#opening-submit-bar{position:sticky; bottom:0; z-index:14; background:var(--bg); padding:8px 0 10px;}
+#osum-strip{display:flex; flex-wrap:wrap; gap:6px 16px; align-items:baseline; justify-content:space-between; padding:2px 2px 9px; margin-bottom:9px; border-bottom:1px dashed var(--border, #d8d2cc);}
+@media (min-width:900px){
+  .ogrid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; align-items:start;}
+  .ogrid .card{margin-bottom:0;}
+}
   #entry-submit-bar .btn{margin-top:6px; padding:17px; font-size:18px;}
   /* ===== 2026-12-18 步驟指引（極簡版）：Step 徽章＋編號圓點，狀態只靠顏色與勾 ===== */
   #entry-sumbar{flex-wrap:wrap;}
@@ -232,6 +238,7 @@
 
   <!-- ============ 開店點算 ============ -->
   <section id="view-opening" class="view">
+    <div class="ogrid">
     <div class="card">
       <h2><span data-i18n="openingTitle">🌅 開店現金點算表</span> <span class="en">Opening Cash Count</span></h2>
       <div class="hint" data-i18n="openingHint">開店人員早上點算收銀機（Cashier）現金，輸入每種面額的張數／個數。送出後，金額會自動帶入「收店報表」的開早現金金額。</div>
@@ -247,8 +254,15 @@
       <div class="rowline"><span class="k"><span data-i18n="floatLbl">應有留底</span> <small>Float</small></span><span class="v">$250.00</span></div>
       <div class="rowline"><span class="k"><span data-i18n="diffLbl">差額</span> <small>多錢 (+)／少錢 (−)</small></span><span class="v" id="o-opendiff">$0.00</span></div>
     </div>
-    <button class="btn" id="btn-opening" onclick="submitOpening()" data-i18n="btnOpening">送出開店點算 ✓</button>
-    <div class="hint" style="text-align:center" id="opening-note"></div>
+    </div>
+    <div id="opening-submit-bar">
+      <div id="osum-strip">
+        <span class="ss-item ss-main"><span class="ss-k"><span data-i18n="openingTotal">開店現金總額</span> <small>Opening Cash</small></span><span class="ss-v" id="osum-total">$0.00</span></span>
+        <span class="ss-item"><span class="ss-k"><span data-i18n="diffLbl">差額</span> <small>多錢 (+)／少錢 (−)</small></span><span class="ss-v" id="osum-diff">$0.00</span></span>
+      </div>
+      <button class="btn" id="btn-opening" onclick="submitOpening()" data-i18n="btnOpening">送出開店點算 ✓</button>
+      <div class="hint" style="text-align:center" id="opening-note"></div>
+    </div>
   </section>
 
   <!-- ============ 收店報表 ============ -->
@@ -2645,10 +2659,29 @@ if (!configured){
              grp: { s1: 0, s2: 1, s2b: 1, s2c: 1, s2d: 1, s3: 2, s4: 3 },
              list: [s1, s2, s3, s4] };
   }
+  /* 開店點算：Step 1 日期與點算人、Step 2 點算現金（徽章＋底部列鏡像，只讀） */
+  var oCards = { o1: cardOf($("o-date")), o2: cardOf($("odenoms")) };
+  addBadge("o1", oCards.o1, 1);
+  addBadge("o2", oCards.o2, 2);
+  function renderOpening(){
+    var o1 = val("o-date") !== "" && val("o-counter") !== "";
+    var o2 = anyCounted("odenoms");
+    [["o1", o1, o1 ? 2 : 1], ["o2", o2, 2]].forEach(function(t){
+      var b = badges[t[0]]; if (!b) return;
+      var n = b.textContent.replace(/[^0-9]/g, "");
+      if (t[1]){ b.className = "step-badge done"; b.textContent = "\u2713 Step " + n; }
+      else if (t[2] === (o1 ? 2 : 1)){ b.className = "step-badge cur"; b.textContent = "Step " + n; }
+      else { b.className = "step-badge"; b.textContent = "Step " + n; }
+    });
+    var ot = $("o-opentotal"), od = $("o-opendiff"), mt = $("osum-total"), md = $("osum-diff");
+    if (ot && mt && mt.textContent !== ot.textContent) mt.textContent = ot.textContent;
+    if (od && md && md.textContent !== od.textContent) md.textContent = od.textContent;
+  }
   function render(){
     var st = compute();
     var firstBad = st.list.indexOf(false);
     Object.keys(badges).forEach(function(k){
+      if (k === "o1" || k === "o2") return;
       var b = badges[k], n = b.textContent.replace(/[^0-9]/g, "");
       if (st.own[k]){ b.className = "step-badge done"; b.textContent = "\u2713 Step " + n; }
       else if (st.grp[k] === firstBad){ b.className = "step-badge cur"; b.textContent = "Step " + n; }
@@ -2665,6 +2698,7 @@ if (!configured){
       }
       if (bar._h !== html){ bar.innerHTML = html; bar._h = html; }
     }
+    renderOpening();
   }
   function flash(card){
     if (!card) return;
