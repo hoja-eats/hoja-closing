@@ -2595,7 +2595,8 @@ if (!configured){
 
 <script>
 /* 2026-12-18 步驟指引極簡版（純指引層：只讀欄位狀態切換徽章顏色，不碰計算與送出邏輯）
-   編號（Erica 定：照實際操作順序）：1 日期 → 2 點算現金（現金點算/對帳/Envelope/留底）→ 3 POS → 4 摘要 → 5 收據 → 6 送出 */
+   定版編號（Erica）：1 日期 → 2 點算現金（現金點算/對帳/Envelope/留底）→ 3 POS → 4 收據勾選 → 5 送出。
+   今日摘要只是看，不算步驟：不掛徽章、不進進度列。 */
 (function(){
   function $(id){ return document.getElementById(id); }
   function cardOf(el){ return el ? el.closest(".card") : null; }
@@ -2606,8 +2607,7 @@ if (!configured){
     s2c: cardOf($("edenoms")),
     s2d: cardOf($("fdenoms")),
     s3: cardOf($("f-netsales")),
-    s4: cardOf($("s-envelope")),
-    s5: cardOf($("f-receipts"))
+    s4: cardOf($("f-receipts"))
   };
   var badges = {};
   function addBadge(key, card, n){
@@ -2622,7 +2622,7 @@ if (!configured){
   addBadge("s2", cards.s2, 2); addBadge("s2b", cards.s2b, 2);
   addBadge("s2c", cards.s2c, 2); addBadge("s2d", cards.s2d, 2);
   addBadge("s3", cards.s3, 3);
-  addBadge("s4", cards.s4, 4); addBadge("s5", cards.s5, 5);
+  addBadge("s4", cards.s4, 4);
   function val(id){ var el = $(id); return el ? String(el.value || "").trim() : ""; }
   function anyFilled(ids){ return ids.some(function(id){ return val(id) !== ""; }); }
   function anyCounted(cid){
@@ -2637,11 +2637,10 @@ if (!configured){
     var s2 = cA && cC && cD;
     var s2b = val("f-opendiff") !== "" || anyFilled(["f-c1","f-c2","f-c3"]);
     var s3 = anyFilled(["f-netsales","f-cashsales","f-cardsales","f-cardtips","f-takeout","f-ck"]);
-    var s4 = s1 && s2 && s3;
-    var s5 = !!($("f-receipts") && $("f-receipts").checked);
-    return { own: { s1: s1, s2: cA, s2b: s2b, s2c: cC, s2d: cD, s3: s3, s4: s4, s5: s5 },
-             grp: { s1: 0, s2: 1, s2b: 1, s2c: 1, s2d: 1, s3: 2, s4: 3, s5: 4 },
-             list: [s1, s2, s3, s4, s5] };
+    var s4 = !!($("f-receipts") && $("f-receipts").checked);
+    return { own: { s1: s1, s2: cA, s2b: s2b, s2c: cC, s2d: cD, s3: s3, s4: s4 },
+             grp: { s1: 0, s2: 1, s2b: 1, s2c: 1, s2d: 1, s3: 2, s4: 3 },
+             list: [s1, s2, s3, s4] };
   }
   function render(){
     var st = compute();
@@ -2655,11 +2654,11 @@ if (!configured){
     var bar = $("esb-steps");
     if (bar){
       var html = "";
-      for (var i = 0; i < 6; i++){
+      for (var i = 0; i < 5; i++){
         var cls = "esb-dot", txt = String(i + 1);
-        if (i < 5 && st.list[i]){ cls += " done"; txt = "\u2713"; }
+        if (i < 4 && st.list[i]){ cls += " done"; txt = "\u2713"; }
         else if (i === firstBad){ cls += " cur"; }
-        else if (i === 5 && firstBad === -1){ cls += " done"; txt = "\u2713"; }
+        else if (i === 4 && firstBad === -1){ cls += " done"; txt = "\u2713"; }
         html += '<span class="' + cls + '">' + txt + "</span>";
       }
       if (bar._h !== html){ bar.innerHTML = html; bar._h = html; }
@@ -2677,7 +2676,7 @@ if (!configured){
       var st = compute();
       var till = parseFloat(String(($("o-till") && $("o-till").textContent) || "").replace(/[^0-9.\-]/g, "")) || 0;
       if (!st.list[0]) flash(cards.s1);
-      else if (!st.list[4]) flash(cards.s5);
+      else if (!st.list[3]) flash(cards.s4);
       else if (till <= 0 && !st.list[2]) flash(cards.s3);
     }, 380);
   }, true);
