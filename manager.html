@@ -158,20 +158,16 @@
   #entry-sumbar .esb-v{font-size:18px; font-weight:800; color:var(--red-dark);}
   #entry-submit-bar{position:sticky; bottom:0; z-index:14; background:var(--bg); padding:8px 0 10px;}
   #entry-submit-bar .btn{margin-top:6px; padding:17px; font-size:18px;}
-  /* ===== 2026-12-18 步驟指引：步驟編號 chip、狀態 pill、進度列 ===== */
+  /* ===== 2026-12-18 步驟指引（極簡版）：Step 徽章＋編號圓點，狀態只靠顏色與勾 ===== */
   #entry-sumbar{flex-wrap:wrap;}
-  .esb-steps{flex:1 1 100%; display:flex; gap:6px; flex-wrap:wrap; margin-top:2px;}
-  .esb-chip{flex:1; min-width:74px; text-align:center; font-size:12.5px; font-weight:700; padding:4px 2px; border-radius:999px; background:#fff; border:1.5px solid var(--line); color:var(--muted); white-space:nowrap;}
-  .esb-chip.cur{border-color:var(--red); color:var(--red-dark); background:#fff5f2;}
-  .esb-chip.done{border-color:var(--ok); color:var(--ok); background:#eefaf0;}
-  .step-chip{display:inline-block; flex:none; font-size:12.5px; font-weight:800; color:#fff; background:var(--red); border-radius:999px; padding:2px 9px; margin-right:8px; vertical-align:2px;}
-  .step-chip.opt{background:#b8a89f;}
-  .step-pill{margin-left:auto; flex:none; font-size:12.5px; font-weight:700; padding:3px 10px; border-radius:999px; background:#f1e9e4; color:var(--muted); white-space:nowrap;}
-  .step-pill.cur{background:#fdf6e3; color:#8a6d1a; border:1px solid #e8d48b;}
-  .step-pill.ok{background:#e6f6ea; color:var(--ok);}
+  .esb-steps{flex:1 1 100%; display:flex; gap:6px; margin-top:4px;}
+  .esb-dot{flex:1; height:26px; border-radius:999px; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:800; background:#fff; border:1.5px solid var(--line); color:var(--muted);}
+  .esb-dot.cur{border-color:var(--red); background:var(--red); color:#fff;}
+  .esb-dot.done{border-color:var(--ok); background:var(--ok); color:#fff;}
+  .step-badge{display:inline-block; flex:none; font-size:12.5px; font-weight:800; padding:2px 10px; border-radius:999px; background:#efe7e2; color:#8a7a70; margin-right:8px; vertical-align:2px;}
+  .step-badge.cur{background:var(--red); color:#fff;}
+  .step-badge.done{background:var(--ok); color:#fff;}
   .step-head{display:flex; align-items:center; margin-bottom:8px;}
-  #step-progress{text-align:center; font-size:14.5px; font-weight:700; color:var(--red-dark); padding:2px 0 0;}
-  #step-progress.done{color:var(--ok);}
   @keyframes stepflash{0%,100%{box-shadow:0 0 0 0 rgba(158,59,46,0);} 25%,75%{box-shadow:0 0 0 4px rgba(158,59,46,.55);}}
   .card.step-flash{animation:stepflash .55s ease 3;}
   @media (prefers-reduced-motion: reduce){ .card.step-flash{animation:none; box-shadow:0 0 0 4px rgba(158,59,46,.55);} }
@@ -390,7 +386,6 @@
     
 
     <div id="entry-submit-bar">
-      <div id="step-progress"></div>
       <button class="btn" id="btn-submit" onclick="submitForm()" data-i18n="btnSubmit">送出今日結帳 ✓</button>
       <div class="hint" style="text-align:center" id="sync-note"></div>
     </div>
@@ -2644,38 +2639,10 @@ if (!configured){
 </script>
 
 <script>
-/* 2026-12-18 步驟指引（純指引層：只讀欄位狀態更新標示，不碰計算與送出邏輯） */
+/* 2026-12-18 步驟指引極簡版（純指引層：只讀欄位狀態切換徽章顏色，不碰計算與送出邏輯） */
 (function(){
   function $(id){ return document.getElementById(id); }
-  function lang(){ return document.documentElement.getAttribute("data-lang") === "en" ? "en" : "zh"; }
-  var T = {
-    zh: { step: "步驟 ", todo: "待完成", cur: "進行中", done: "✓ 已完成", pendingIn: "待帶入", opt: "選填",
-          remain: "還差：", allDone: "✓ 全部完成，可以送出",
-          names: ["日期與結帳人", "POS 數據", "點算現金", "今日摘要", "收據確認", "送出"],
-          short: ["日期", "POS", "點算", "摘要", "收據", "送出"] },
-    en: { step: "Step ", todo: "To do", cur: "In progress", done: "✓ Done", pendingIn: "Pending", opt: "Optional",
-          remain: "Remaining: ", allDone: "✓ All done — ready to submit",
-          names: ["Date & Server", "POS Data", "Cash Count", "Summary", "Receipts", "Submit"],
-          short: ["Date", "POS", "Count", "Summary", "Receipts", "Submit"] }
-  };
   function cardOf(el){ return el ? el.closest(".card") : null; }
-  function addChip(card, label, cls){
-    if (!card || card.querySelector(".step-chip")) return null;
-    var chip = document.createElement("span"); chip.className = "step-chip" + (cls ? " " + cls : ""); chip.textContent = label;
-    var h2 = card.querySelector("h2");
-    if (h2){ h2.insertBefore(chip, h2.firstChild); return chip; }
-    var head = document.createElement("div"); head.className = "step-head"; head.appendChild(chip); card.insertBefore(head, card.firstChild); return chip;
-  }
-  function addPill(card){
-    if (!card) return null;
-    var p = card.querySelector(".step-pill"); if (p) return p;
-    p = document.createElement("span"); p.className = "step-pill";
-    var h2 = card.querySelector("h2");
-    if (h2){ h2.appendChild(p); return p; }
-    var head = card.querySelector(".step-head");
-    if (head){ head.appendChild(p); return p; }
-    return null;
-  }
   var cards = {
     s1: cardOf($("f-date")),
     s2: cardOf($("f-netsales")),
@@ -2684,27 +2651,30 @@ if (!configured){
     s3c: cardOf($("edenoms")),
     s3d: cardOf($("fdenoms")),
     s4: cardOf($("s-envelope")),
-    s5: cardOf($("f-receipts")),
-    opt: cardOf($("f-notes"))
+    s5: cardOf($("f-receipts"))
   };
-  var chips = {}, pills = {};
-  function setup(){
-    var L = T[lang()];
-    [["s1",1],["s2",2],["s3a",3],["s3b",3],["s3c",3],["s3d",3],["s4",4],["s5",5]].forEach(function(x){
-      chips[x[0]] = addChip(cards[x[0]], L.step + x[1]);
-    });
-    if (cards.opt) addChip(cards.opt, L.opt, "opt");
-    ["s1","s2","s3b","s4","s5"].forEach(function(k){ pills[k] = addPill(cards[k]); });
+  var badges = {};
+  function addBadge(key, card, n){
+    if (!card || card.querySelector(".step-badge")) return;
+    var b = document.createElement("span"); b.className = "step-badge"; b.textContent = "Step " + n;
+    var h2 = card.querySelector("h2");
+    if (h2){ h2.insertBefore(b, h2.firstChild); }
+    else { var head = document.createElement("div"); head.className = "step-head"; head.appendChild(b); card.insertBefore(head, card.firstChild); }
+    badges[key] = b;
   }
+  addBadge("s1", cards.s1, 1); addBadge("s2", cards.s2, 2);
+  addBadge("s3a", cards.s3a, 3); addBadge("s3b", cards.s3b, 3);
+  addBadge("s3c", cards.s3c, 3); addBadge("s3d", cards.s3d, 3);
+  addBadge("s4", cards.s4, 4); addBadge("s5", cards.s5, 5);
   function val(id){ var el = $(id); return el ? String(el.value || "").trim() : ""; }
   function anyFilled(ids){ return ids.some(function(id){ return val(id) !== ""; }); }
-  function anyCounted(containerId){
-    var c = $(containerId); if (!c) return false;
+  function anyCounted(cid){
+    var c = $(cid); if (!c) return false;
     var ins = c.querySelectorAll("input"), i;
     for (i = 0; i < ins.length; i++){ if (String(ins[i].value || "").trim() !== "") return true; }
     return false;
   }
-  function states(){
+  function compute(){
     var s1 = val("f-date") !== "" && val("f-server") !== "";
     var s2 = anyFilled(["f-netsales","f-cashsales","f-cardsales","f-cardtips","f-takeout","f-ck"]);
     var cA = anyCounted("denoms"), cC = anyCounted("edenoms"), cD = anyCounted("fdenoms");
@@ -2712,48 +2682,30 @@ if (!configured){
     var s3b = val("f-opendiff") !== "" || anyFilled(["f-c1","f-c2","f-c3"]);
     var s4 = s1 && s2 && s3;
     var s5 = !!($("f-receipts") && $("f-receipts").checked);
-    return { s1: s1, s2: s2, s3: s3, s3b: s3b, s4: s4, s5: s5, list: [s1, s2, s3, s4, s5] };
-  }
-  function setPill(p, state, L, pendingLabel){
-    if (!p) return;
-    if (state === "done"){ p.textContent = L.done; p.className = "step-pill ok"; }
-    else if (state === "cur"){ p.textContent = L.cur; p.className = "step-pill cur"; }
-    else { p.textContent = pendingLabel || L.todo; p.className = "step-pill"; }
+    return { own: { s1: s1, s2: s2, s3a: cA, s3b: s3b, s3c: cC, s3d: cD, s4: s4, s5: s5 },
+             grp: { s1: 0, s2: 1, s3a: 2, s3b: 2, s3c: 2, s3d: 2, s4: 3, s5: 4 },
+             list: [s1, s2, s3, s4, s5] };
   }
   function render(){
-    var L = T[lang()];
-    setup();
-    [["s1",1],["s2",2],["s3a",3],["s3b",3],["s3c",3],["s3d",3],["s4",4],["s5",5]].forEach(function(x){
-      if (chips[x[0]]) chips[x[0]].textContent = L.step + x[1];
-    });
-    var st = states();
+    var st = compute();
     var firstBad = st.list.indexOf(false);
-    function grpState(idx){ return st.list[idx] ? "done" : (idx === firstBad ? "cur" : "todo"); }
-    setPill(pills.s1, grpState(0), L);
-    setPill(pills.s2, grpState(1), L);
-    setPill(pills.s3b, st.s3b ? "done" : "todo", L, L.pendingIn);
-    setPill(pills.s4, grpState(3), L);
-    setPill(pills.s5, grpState(4), L);
+    Object.keys(badges).forEach(function(k){
+      var b = badges[k], n = b.textContent.replace(/[^0-9]/g, "");
+      if (st.own[k]){ b.className = "step-badge done"; b.textContent = "\u2713 Step " + n; }
+      else if (st.grp[k] === firstBad){ b.className = "step-badge cur"; b.textContent = "Step " + n; }
+      else { b.className = "step-badge"; b.textContent = "Step " + n; }
+    });
     var bar = $("esb-steps");
     if (bar){
       var html = "";
       for (var i = 0; i < 6; i++){
-        var cls = "esb-chip", mark = (i + 1) + " ";
-        if (i < 5 && st.list[i]){ cls += " done"; mark = "✓ "; }
-        else if (i === firstBad || (i === 5 && firstBad === -1)){ cls += (i === 5 ? " done" : " cur"); if (i === 5) mark = "✓ "; }
-        html += '<span class="' + cls + '">' + mark + L.short[i] + "</span>";
+        var cls = "esb-dot", txt = String(i + 1);
+        if (i < 5 && st.list[i]){ cls += " done"; txt = "\u2713"; }
+        else if (i === firstBad){ cls += " cur"; }
+        else if (i === 5 && firstBad === -1){ cls += " done"; txt = "\u2713"; }
+        html += '<span class="' + cls + '">' + txt + "</span>";
       }
       if (bar._h !== html){ bar.innerHTML = html; bar._h = html; }
-    }
-    var prog = $("step-progress");
-    if (prog){
-      if (firstBad === -1){ prog.textContent = L.allDone; prog.className = "done"; prog.id = "step-progress"; }
-      else {
-        var parts = [];
-        st.list.forEach(function(ok, i){ if (!ok) parts.push(L.step + (i + 1) + " " + L.names[i]); });
-        prog.textContent = L.remain + parts.join("、");
-        prog.className = ""; prog.id = "step-progress";
-      }
     }
   }
   function flash(card){
@@ -2765,16 +2717,15 @@ if (!configured){
   var btn = $("btn-submit");
   if (btn) btn.addEventListener("click", function(){
     setTimeout(function(){
-      var st = states();
+      var st = compute();
       var till = parseFloat(String(($("o-till") && $("o-till").textContent) || "").replace(/[^0-9.\-]/g, "")) || 0;
-      if (!st.s1) flash(cards.s1);
-      else if (!st.s5) flash(cards.s5);
-      else if (till <= 0 && !st.s2) flash(cards.s2);
+      if (!st.list[0]) flash(cards.s1);
+      else if (!st.list[4]) flash(cards.s5);
+      else if (till <= 0 && !st.list[1]) flash(cards.s2);
     }, 380);
   }, true);
   document.addEventListener("input", function(){ setTimeout(render, 0); });
   document.addEventListener("change", function(){ setTimeout(render, 0); });
-  new MutationObserver(function(){ render(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-lang"] });
   setInterval(render, 900);
   render();
 })();
