@@ -304,6 +304,12 @@
   /* 每日明細單店檢視隱藏店別欄（Patch 26）：.nostore 時 .fz1 整欄不顯示、日期欄改凍結 left:0 */
   #admin-main #tbl-days.nostore th.fz1, #admin-main #tbl-days.nostore td.fz1{display:none;}
   #admin-main #tbl-days.nostore .fz2{left:0;}
+  /* 小費分配表左側凍結欄（Patch 27）：#（36px）＋員工名（132px）sticky 常駐左側 */
+  #admin-main #tbl-dist{border-collapse:separate; border-spacing:0;}
+  #admin-main #tbl-dist th.fz, #admin-main #tbl-dist td.fz{position:sticky; background:var(--card); z-index:5;}
+  #admin-main #tbl-dist th.fz{z-index:6;}
+  #admin-main #tbl-dist .fz1{left:0; width:36px; min-width:36px;}
+  #admin-main #tbl-dist .fz2{left:36px; width:132px; min-width:132px; border-right:1px solid var(--line); box-shadow:8px 0 10px -8px rgba(35,25,20,.35);}
 </style>
 </head>
 <body>
@@ -2029,7 +2035,7 @@ function renderTipsDist(){
   for (var i = 0; i < 7; i++){ var d = new Date(base); d.setDate(base.getDate() + i); days.push(isoOf(d)); }
   var WD = (cfg.lang === "en") ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] : ["日", "一", "二", "三", "四", "五", "六"];
   var LP = (cfg.lang === "en") ? "(" : "（", RP = (cfg.lang === "en") ? ")" : "）";
-  var th = "<tr><th>#</th><th>" + t("thEmpName") + "</th><th>" + t("thShare") + "</th>" + days.map(function(ds, i){ return "<th>" + ds.slice(5).replace("-", "/") + LP + WD[i] + RP + "</th>"; }).join("") + "<th>" + t("thEmpTotal") + "</th><th>" + t("distThAmt") + "</th></tr>";
+  var th = "<tr><th class=\"fz fz1\">#</th><th class=\"fz fz2\">" + t("thEmpName") + "</th><th>" + t("thShare") + "</th>" + days.map(function(ds, i){ return "<th>" + ds.slice(5).replace("-", "/") + LP + WD[i] + RP + "</th>"; }).join("") + "<th>" + t("thEmpTotal") + "</th><th>" + t("distThAmt") + "</th></tr>";
   var dayTotals = [0, 0, 0, 0, 0, 0, 0], gHours = 0, gAmt = 0;
   var tb = rows.map(function(r, idx){
     var hrs = r.hours || [];
@@ -2042,9 +2048,9 @@ function renderTipsDist(){
     var thrs = parseFloat(r.totalHours) || 0, amt = parseFloat(r.total) || 0;
     gHours += thrs; gAmt += amt;
     var sh = parseFloat(r.sharePct) || 0;
-    return "<tr><td>" + (idx + 1) + "</td><td>" + escHtml(r.name) + "</td><td>" + Math.round(sh * 100) + "%</td>" + cells + "<td><b>" + fmtH(thrs) + "</b></td><td>" + money(amt) + "</td></tr>";
+    return "<tr><td class=\"fz fz1\">" + (idx + 1) + "</td><td class=\"fz fz2\">" + escHtml(r.name) + "</td><td>" + Math.round(sh * 100) + "%</td>" + cells + "<td><b>" + fmtH(thrs) + "</b></td><td>" + money(amt) + "</td></tr>";
   }).join("");
-  var tf = "<tr><td></td><td><b>" + t("thEmpTotal") + "</b></td><td></td>" + dayTotals.map(function(v){ return "<td><b>" + (v ? fmtH(v) : "—") + "</b></td>"; }).join("") + "<td><b>" + fmtH(gHours) + "</b></td><td><b>" + money(round2(gAmt)) + "</b></td></tr>";
+  var tf = "<tr><td class=\"fz fz1\"></td><td class=\"fz fz2\"><b>" + t("thEmpTotal") + "</b></td><td></td>" + dayTotals.map(function(v){ return "<td><b>" + (v ? fmtH(v) : "—") + "</b></td>"; }).join("") + "<td><b>" + fmtH(gHours) + "</b></td><td><b>" + money(round2(gAmt)) + "</b></td></tr>";
   tbl.innerHTML = th + tb + tf;
 }
 /* ---------- 小費分裝（後端 v3.30）：只讀顯示已定案週次的分裝清單，
