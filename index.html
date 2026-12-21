@@ -906,6 +906,7 @@ var I18N = {
   syncNoteLocal:{zh:"目前為本機模式：資料只存在這台裝置（到「設定」貼上同步網址即可連雲端）",en:"Local mode: data stays on this device (add the sync URL in Settings to connect to the cloud)"},
   weekdayLine:{zh:"星期：{wd}（小費週期以週日–週六計算）",en:"Day: {wd} (tips week runs Sunday–Saturday)"},
   flagDiff:{zh:"ℹ️ 今天有開早金額差額 {amt}，送出前請再確認一次點算。",en:"ℹ️ There is an opening difference of {amt} today — please double-check the count before submitting."},
+  flagTipsPct:{zh:"⚠️ 小費佔比異常（{pct}），請檢查請款欄（第 2、3 列也要看）與現金營業額是否正確",en:"⚠️ Tips % looks abnormal ({pct}) — please check the cash-out rows (including rows 2 and 3) and the cash sales amount."},
   weekLine:{zh:"本週累積現金總結算（含今日）：{amt}",en:"This week's cash settlement so far (incl. today): {amt}"},
   floatTitle:{zh:"🧮 留底 $250 點算",en:"🧮 Float Count $250"},
   floatHint:{zh:"把要留在錢箱裡的零錢逐面額輸入，金額一定要對等：合計須為 $250；對不上先重數一次，差額會註記在紀錄上。",en:"Count the cash staying in the till by denomination. The amounts must match exactly: the total must be $250. If it doesn't, recount once. Any difference is noted on the record."},
@@ -1193,6 +1194,7 @@ function recalc(){
   updateWeekLine(c);
   var f = $("flag-box"); var cls = "", msg = "";
   if (c.cashTips < 0){ cls = "bad"; msg = t("flagNeg"); }
+  else if (c.dineIn > 0 && c.tipsPct > 0.35){ cls = "bad"; msg = t("flagTipsPct", { pct: (c.tipsPct*100).toFixed(1)+"%" }); }
   else if (num("f-opendiff") !== 0){ cls = "warn"; msg = t("flagDiff", { amt: money(num("f-opendiff")) }); }
   else if (c.till > 0){ cls = "ok"; msg = t("flagOk"); }
   f.className = "flag" + (cls ? " "+cls : ""); f.textContent = msg;
