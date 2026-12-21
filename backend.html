@@ -113,6 +113,44 @@
   .lh-half-l{padding-right:14px;}
   #admin-labor-band .lh-p{font-size:34px;}
   .labor-hero .lh-n2{font-size:11px; opacity:.75; margin-top:3px; line-height:1.45;}
+  /* ===== 2026-12-20 「今日」即時人事成本面板 ===== */
+  #rt-panel{margin-top:12px;}
+  .rt-card{background:linear-gradient(135deg,#1f2937,#374151); color:#fff; border-radius:14px; padding:14px 16px;}
+  .rt-head{display:flex; justify-content:space-between; align-items:center; gap:8px;}
+  .rt-title{font-size:13px; letter-spacing:.05em; font-weight:700; opacity:.9;}
+  .rt-upd{font-size:12.5px; font-weight:700; color:#fcd34d; margin-top:2px;}
+  .rt-refresh{border:1.5px solid rgba(255,255,255,.5); background:rgba(255,255,255,.12); color:#fff; border-radius:999px; padding:5px 13px; font-size:13px; font-weight:700; cursor:pointer; flex:none;}
+  .rt-pct{font-size:44px; font-weight:800; line-height:1.1; font-family:var(--font-display); margin-top:4px;}
+  .rt-gauge{position:relative; height:8px; background:rgba(255,255,255,.18); border-radius:99px; margin:10px 0 3px;}
+  .rt-gauge .rt-fill{position:absolute; left:0; top:0; bottom:0; border-radius:99px;}
+  .rt-gauge .rt-tick{position:absolute; top:-3px; width:2px; height:14px; background:rgba(255,255,255,.75);}
+  .rt-gauge-lbl{position:relative; height:15px; font-size:10.5px; opacity:.8;}
+  .rt-gauge-lbl span{position:absolute; transform:translateX(-50%);}
+  .rt-stats{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;}
+  .rt-stat{background:rgba(255,255,255,.08); border-radius:10px; padding:9px 12px; flex:1; min-width:0;}
+  .rt-stat .k{font-size:12px; opacity:.85;}
+  .rt-stat .v{font-size:19px; font-weight:800; font-variant-numeric:tabular-nums; font-family:var(--font-display);}
+  .rt-sec{margin-top:14px; border-top:1px solid rgba(255,255,255,.16); padding-top:10px;}
+  .rt-sec-t{font-size:12.5px; font-weight:700; letter-spacing:.04em; opacity:.9; margin-bottom:6px;}
+  .rt-chart{display:flex; align-items:flex-end; gap:5px; margin-top:6px;}
+  .rt-hgrp{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; min-width:0;}
+  .rt-bars{display:flex; align-items:flex-end; gap:2px; height:88px;}
+  .rt-bar{width:11px; border-radius:3px 3px 0 0;}
+  .rt-bar.today{background:#F16822;}
+  .rt-bar.lw{background:#25BB74;}
+  .rt-bar.partial{opacity:.45;}
+  .rt-hlbl{font-size:10.5px; opacity:.85; margin-top:3px; font-variant-numeric:tabular-nums;}
+  .rt-legend{font-size:11.5px; opacity:.85; margin-top:6px;}
+  .rt-legend i{display:inline-block; width:10px; height:10px; border-radius:3px; margin:0 4px 0 10px; vertical-align:-1px;}
+  .rt-legend i:first-child{margin-left:0;}
+  .rt-cmp{display:flex; gap:8px;}
+  .rt-delta{font-size:15px; font-weight:800; margin-top:7px; font-variant-numeric:tabular-nums;}
+  table.rt-tbl{width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums;}
+  table.rt-tbl th, table.rt-tbl td{padding:5px 4px; text-align:right; border-bottom:1px solid rgba(255,255,255,.14);}
+  table.rt-tbl th{opacity:.75; font-weight:600; font-size:12px;}
+  table.rt-tbl td:first-child, table.rt-tbl th:first-child{text-align:left;}
+  .rt-note{font-size:13px; opacity:.9; line-height:1.55;}
+  .rt-big-note{font-size:19px; font-weight:800; margin-top:6px;}
   .kpi{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px;}
   .kpi .k{font-size:12.5px; color:var(--muted);}
   .kpi .v{font-size:21px; font-weight:800; color:var(--orange-dark); font-variant-numeric:tabular-nums; margin-top:2px; font-family:var(--font-display);}
@@ -376,6 +414,7 @@
       </div>
       <div class="labor-hero" id="admin-labor-band" style="display:none"></div>
       <div class="labor-hero prime-hero" id="admin-prime-band" style="display:none"></div>
+      <div id="rt-panel" style="display:none"></div>
       <div class="kpis" id="kpis"></div>
 
       <div class="htab-bar" id="atab-bar" role="tablist">
@@ -576,6 +615,8 @@ var drinkPeriodSel = "";
 var drinkEntryNames = [];
 var drinkEntryStatus = {};
 var allFood = [];
+var allRtLabor = [];
+var allRtHourly = undefined; /* undefined=後端未回此欄位（舊版後端）；null=本店無逐小時資料 */
 var allOpenings = [];
 var entryLoadedFor = "";
 
@@ -832,6 +873,30 @@ var I18N = {
   foodBandSub:{zh:"食材 {amt} ÷ 營業額 {net}",en:"Food {amt} ÷ Sales {net}"},
   foodBandNoData:{zh:"本期間無食材資料",en:"No food data in this period"},
   laborProv:{zh:"暫定",en:"prov."},
+  rtTitle:{zh:"⚡ 今日即時人事成本",en:"⚡ Today's Live Labor Cost"},
+  rtNotOpenTitle:{zh:"⏳ 即時人事成本尚未開通",en:"⏳ Live Labor Cost — Not Yet Available"},
+  rtNotOpenSub:{zh:"本店今日數據將於今晚結帳後顯示，可先看『昨日』分頁。",en:"Today's figures for this store will appear after tonight's closing. See the Yesterday tab meanwhile."},
+  rtNoData:{zh:"今日尚無即時資料",en:"No live data yet today"},
+  rtLastSnap:{zh:"最後一筆快照：{ts}",en:"Last snapshot: {ts}"},
+  rtNoSnapYet:{zh:"尚無任何快照紀錄",en:"No snapshots recorded yet"},
+  rtUpdated:{zh:"最後更新 {time}",en:"Last updated {time}"},
+  rtRefresh:{zh:"↻ 重新整理",en:"↻ Refresh"},
+  rtNetLbl:{zh:"淨營業額 Net Sales",en:"Net Sales"},
+  rtLaborLbl:{zh:"人事成本 Labor Cost",en:"Labor Cost"},
+  rtHeadLbl:{zh:"在班人數",en:"On Shift"},
+  rtHoursLbl:{zh:"累計工時",en:"Hours Accrued"},
+  rtChartTitle:{zh:"逐小時營業額（今日 vs 上週同日）",en:"Hourly Net Sales (Today vs Same Day Last Week)"},
+  rtLegendToday:{zh:"今日",en:"Today"},
+  rtLegendLW:{zh:"上週同日",en:"Last week"},
+  rtPartialNote:{zh:"淡色＝進行中的小時",en:"Faded = hour in progress"},
+  rtHourlyPending:{zh:"逐小時資料待後端更新",en:"Hourly data will appear after the backend update"},
+  rtHourlyNone:{zh:"今日尚無逐小時資料",en:"No hourly data yet today"},
+  rtCmpTitle:{zh:"與上週同日同時段比較（至 {h}:00）",en:"Vs. same time last week (through {h}:00)"},
+  rtFcTitle:{zh:"🔮 收尾預估",en:"🔮 Close-out Forecast"},
+  rtFcNet:{zh:"預估全日營業額",en:"Projected full-day net sales"},
+  rtFcPct:{zh:"預估人事成本率",en:"Projected labor cost %"},
+  rtSnapTitle:{zh:"今日快照明細",en:"Today's Snapshots"},
+  rtThTime:{zh:"時間",en:"Time"},
   kpiTips:{zh:"小費合計 Total Tips",en:"Total Tips"},
   kpiCash:{zh:"現金營業額 Cash",en:"Cash Sales"},
   kpiCardTips:{zh:"Card Tips（週提領對照）",en:"Card Tips (weekly check)"},
@@ -1628,19 +1693,21 @@ function loadAdmin(){
         allDrinkTickets = j.drinktickets ? j.drinktickets : [];
         allDrinkRoster = j.drinkroster ? j.drinkroster : [];
         allFood = j.food ? j.food : [];
+        allRtLabor = j.rtlabor ? j.rtlabor : [];
+        allRtHourly = (j.rthourly === undefined) ? undefined : j.rthourly;
         allPetty = j.petty ? j.petty : { balances: {}, entries: [] };
         renderAdmin();
         $("admin-note").textContent = t("adminSrcCloud", { store: storeName(cfg.store), n: allRecords.filter(ownStore).length });
       } else {
-        allRecords = loadLocal(); allOpenings = (j && j.openings) ? j.openings : loadOpenings(); allLabor = []; allFood = []; allEmpHours = []; allTipsDiff = []; allTipsDist = []; allBillGuide = []; allDrinkTickets = []; allDrinkRoster = []; renderAdmin();
+        allRecords = loadLocal(); allOpenings = (j && j.openings) ? j.openings : loadOpenings(); allLabor = []; allFood = []; allEmpHours = []; allTipsDiff = []; allTipsDist = []; allBillGuide = []; allDrinkTickets = []; allDrinkRoster = []; allRtLabor = []; allRtHourly = null; renderAdmin();
         $("admin-note").textContent = t("adminPinMismatch");
       }
     }).catch(function(){
-      allRecords = loadLocal(); allOpenings = loadOpenings(); allLabor = []; allFood = []; allEmpHours = []; allTipsDiff = []; allTipsDist = []; allBillGuide = []; allDrinkTickets = []; allDrinkRoster = []; renderAdmin();
+      allRecords = loadLocal(); allOpenings = loadOpenings(); allLabor = []; allFood = []; allEmpHours = []; allTipsDiff = []; allTipsDist = []; allBillGuide = []; allDrinkTickets = []; allDrinkRoster = []; allRtLabor = []; allRtHourly = null; renderAdmin();
       $("admin-note").textContent = t("adminSrcLocalFail", { n: allRecords.length });
     });
   } else {
-    allRecords = loadLocal(); allOpenings = loadOpenings(); allLabor = []; allFood = []; allEmpHours = []; allTipsDiff = []; allTipsDist = []; allBillGuide = []; allDrinkTickets = []; allDrinkRoster = []; renderAdmin();
+    allRecords = loadLocal(); allOpenings = loadOpenings(); allLabor = []; allFood = []; allEmpHours = []; allTipsDiff = []; allTipsDist = []; allBillGuide = []; allDrinkTickets = []; allDrinkRoster = []; allRtLabor = []; allRtHourly = null; renderAdmin();
     $("admin-note").textContent = t("adminSrcLocal", { n: allRecords.length });
   }
 }
@@ -1740,6 +1807,179 @@ function loadZPhoto(btn){
     box.innerHTML = '<span style="color:var(--bad)">' + t("ddZFail") + "</span>";
   });
 }
+/* ---------- 今日即時人事成本面板（後端 v3.31 rtlabor / v3.32 rthourly / v3.33 map） ----------
+   範圍＝「今日」時取代 KPI 卡片群、隱藏人事／食材 hero band（Prime band 維持）。
+   資料與 Downtown 即時人事成本 Space 同源（中央庫「即時人事成本」快照＋
+   「即時人事_逐小時」），算法比照 Space 定版：同時段比較只加總到最後一個
+   完整小時；收尾預估以逐小時節奏推算（無逐小時資料時退回時均推算）。
+   已開通店別：一店、二店、三店（v3.33 起三店皆開通；未開通卡保留給未來
+   新店）。一店逐小時管線未建前圖區顯示「今日尚無逐小時資料」（與「無快照」分開）。 */
+var RT_OPEN_STORES = { "一店": true, "二店": true, "三店": true };
+var RT_CLOSE_MIN = 22 * 60 + 30; /* 22:30，與 Space 定版相同 */
+var RT_GAUGE_MAX = 40;
+function rtMinsOf(ts){ var h = parseInt(String(ts || "").slice(11, 13), 10), m = parseInt(String(ts || "").slice(14, 16), 10); return (isNaN(h) ? 0 : h) * 60 + (isNaN(m) ? 0 : m); }
+function rtPctOf(s){
+  if (!s) return null;
+  if (s.laborPct !== null && s.laborPct !== undefined && s.laborPct !== "") return parseFloat(s.laborPct);
+  var n = parseFloat(s.netSales) || 0;
+  return n > 0 ? (parseFloat(s.laborCost) || 0) / n * 100 : null;
+}
+function rtPctColor(p){ return p === null ? "#ffffff" : (p >= 30 ? "#fca5a5" : (p >= 25 ? "#fcd34d" : "#86efac")); }
+/* 同時段比較（Space 定版口徑）：完整小時＝todayNet 有值且非 partial；
+   cutoff 取最大完整小時，今日與上週都只加總到 cutoff（含）為止。 */
+function rtHourlyCalc(rows){
+  var complete = (rows || []).filter(function(r){ return r.todayNet !== null && r.todayNet !== undefined && !r.partial; });
+  if (!complete.length) return null;
+  var cutoff = Math.max.apply(null, complete.map(function(r){ return r.hour; }));
+  var inR = rows.filter(function(r){ return r.hour <= cutoff && r.todayNet !== null && r.todayNet !== undefined && !r.partial; });
+  var tT = 0; inR.forEach(function(r){ tT += parseFloat(r.todayNet) || 0; });
+  var lwRows = inR.filter(function(r){ return r.lastWeekNet !== null && r.lastWeekNet !== undefined; });
+  var lwT = null;
+  if (lwRows.length){ lwT = 0; lwRows.forEach(function(r){ lwT += parseFloat(r.lastWeekNet) || 0; }); }
+  return { cutoff: cutoff, todayTotal: round2(tT), lastWeekTotal: (lwT === null ? null : round2(lwT)) };
+}
+/* 收尾預估（Space 定版）：需今日快照 ≥3 筆、已歷時 ≥0.5h、距 22:30 尚有時間；
+   人事以目前平均時薪 × 在班人數推到打烊；營業額優先逐小時節奏推算。 */
+function rtForecast(snaps, hourly){
+  if (!snaps || snaps.length < 3) return null;
+  var first = snaps[0], latest = snaps[snaps.length - 1];
+  var lMin = rtMinsOf(latest.ts), fMin = rtMinsOf(first.ts);
+  var elapsed = (lMin - fMin) / 60, remain = (RT_CLOSE_MIN - lMin) / 60;
+  if (!(elapsed >= 0.5) || !(remain > 0)) return null;
+  if (latest.netSales === null || latest.netSales === undefined || latest.netSales === "") return null;
+  if (latest.laborCost === null || latest.laborCost === undefined || latest.laborCost === "") return null;
+  var hrs = parseFloat(latest.hoursAccrued);
+  if (isNaN(hrs) || !(hrs > 0)) return null;
+  if (latest.headcount === null || latest.headcount === undefined || latest.headcount === "") return null;
+  var lab = parseFloat(latest.laborCost) || 0, hc = parseFloat(latest.headcount) || 0;
+  var projLab = lab + (lab / hrs) * hc * remain;
+  var projNet = null;
+  if (hourly && hourly.date === torontoTodayStr() && hourly.rows && hourly.rows.length){
+    var calc = rtHourlyCalc(hourly.rows);
+    if (calc && calc.lastWeekTotal > 0){
+      var ratio = calc.todayTotal / calc.lastWeekTotal, reported = 0, future = 0;
+      hourly.rows.forEach(function(r){
+        var tv = (r.todayNet === null || r.todayNet === undefined) ? null : (parseFloat(r.todayNet) || 0);
+        reported += tv || 0;
+        if (tv === null) future += (parseFloat(r.lastWeekNet) || 0) * ratio;
+      });
+      if (reported + future > 0) projNet = reported + future;
+    }
+  }
+  if (projNet === null && first.netSales !== null && first.netSales !== undefined && first.netSales !== ""){
+    var sph = ((parseFloat(latest.netSales) || 0) - (parseFloat(first.netSales) || 0)) / elapsed;
+    if (sph > 0) projNet = (parseFloat(latest.netSales) || 0) + sph * remain;
+  }
+  if (projNet === null || !(projNet > 0)) return null;
+  return { net: projNet, labor: projLab, pct: projLab / projNet * 100 };
+}
+function rtHourlyChartHtml(hourly){
+  if (hourly === undefined) return '<div class="rt-note">' + t("rtHourlyPending") + "</div>";
+  if (!hourly || !hourly.rows || !hourly.rows.length) return '<div class="rt-note">' + t("rtHourlyNone") + "</div>";
+  var byHour = {};
+  hourly.rows.forEach(function(r){ byHour[r.hour] = r; });
+  var max = 1;
+  hourly.rows.forEach(function(r){ max = Math.max(max, parseFloat(r.todayNet) || 0, parseFloat(r.lastWeekNet) || 0); });
+  var html = '<div class="rt-chart">';
+  for (var h = 11; h <= 21; h++){
+    var r = byHour[h];
+    var tv = r ? r.todayNet : null, lw = r ? r.lastWeekNet : null;
+    var th = (tv === null || tv === undefined) ? 0 : Math.max(2, Math.round((parseFloat(tv) || 0) / max * 100));
+    var lh = (lw === null || lw === undefined) ? 0 : Math.max(2, Math.round((parseFloat(lw) || 0) / max * 100));
+    html += '<div class="rt-hgrp"><div class="rt-bars">' +
+      '<div class="rt-bar lw" style="height:' + lh + '%"></div>' +
+      '<div class="rt-bar today' + (r && r.partial ? " partial" : "") + '" style="height:' + th + '%"></div>' +
+      '</div><div class="rt-hlbl">' + h + "</div></div>";
+  }
+  html += "</div>";
+  html += '<div class="rt-legend"><i style="background:#F16822"></i>' + t("rtLegendToday") +
+          '<i style="background:#25BB74"></i>' + t("rtLegendLW") + " · " + t("rtPartialNote") + "</div>";
+  return html;
+}
+/* rthourly 取批次：v3.33 起為 map 形狀（鍵＝店別，值 {date, capturedAt, rows}）；
+   相容 v3.32 單一批次形狀（h.store === 檢視店別才用，防部署順序落差）。
+   回傳批次物件／undefined（舊後端無 rthourly 欄位）／null（無此店逐小時資料）。 */
+function rtPickHourly(h, store){
+  if (h === undefined) return undefined;
+  if (!h) return null;
+  if (typeof h.store === "string" && h.store){ return h.store === store ? h : null; }
+  var b = h[store];
+  if (!b) return null;
+  return { store: store, date: b.date || "", capturedAt: b.capturedAt || "", rows: b.rows || [] };
+}
+function renderRtPanel(){
+  var panel = $("rt-panel"); if (!panel) return;
+  var band = $("admin-labor-band"), kpis = $("kpis");
+  if (rangeDays !== "t"){ panel.style.display = "none"; panel.innerHTML = ""; if (kpis) kpis.style.display = ""; return; }
+  /* 今日檢視：hero band 隱藏、KPI 群由即時面板取代（Prime band 維持顯示） */
+  if (band) band.style.display = "none";
+  if (kpis) kpis.style.display = "none";
+  panel.style.display = "block";
+  var store = cfg.store;
+  if (!RT_OPEN_STORES[store]){
+    panel.innerHTML = '<div class="card"><h2>' + t("rtNotOpenTitle") + '</h2><div class="hint">' + t("rtNotOpenSub") + "</div></div>";
+    return;
+  }
+  var today = torontoTodayStr();
+  var mine = (allRtLabor || []).filter(function(s){ return String(s.store) === String(store); });
+  var byTs = function(a, b){ return a.ts < b.ts ? -1 : (a.ts > b.ts ? 1 : 0); };
+  var snaps = mine.filter(function(s){ return s.date === today; }).slice().sort(byTs);
+  var head = '<div class="rt-head"><span class="rt-title">' + t("rtTitle") + " · " + escHtml(storeName(store)) + "</span>" +
+    '<button class="rt-refresh" onclick="loadAdmin()">' + t("rtRefresh") + "</button></div>";
+  if (!snaps.length){
+    var lastAll = mine.slice().sort(byTs).pop();
+    panel.innerHTML = '<div class="rt-card">' + head +
+      '<div class="rt-big-note">' + t("rtNoData") + "</div>" +
+      '<div class="rt-note" style="margin-top:4px">' + (lastAll ? t("rtLastSnap", { ts: escHtml(lastAll.ts || "") }) : t("rtNoSnapYet")) + "</div></div>";
+    return;
+  }
+  var latest = snaps[snaps.length - 1];
+  var pct = rtPctOf(latest);
+  var hourly = rtPickHourly(allRtHourly, store);
+  var gaugeFill = pct === null ? 0 : Math.min(pct, RT_GAUGE_MAX) / RT_GAUGE_MAX * 100;
+  var html = '<div class="rt-card">' + head +
+    '<div class="rt-upd">' + t("rtUpdated", { time: escHtml(String(latest.ts || "").slice(11, 16)) }) + "</div>" +
+    '<div class="rt-pct" style="color:' + rtPctColor(pct) + '">' + (pct === null ? "—" : pct.toFixed(1) + "%") + "</div>" +
+    '<div class="rt-gauge"><div class="rt-fill" style="width:' + gaugeFill + "%;background:" + rtPctColor(pct) + '"></div>' +
+    '<div class="rt-tick" style="left:' + (25 / RT_GAUGE_MAX * 100) + '%"></div>' +
+    '<div class="rt-tick" style="left:' + (30 / RT_GAUGE_MAX * 100) + '%"></div></div>' +
+    '<div class="rt-gauge-lbl"><span style="left:' + (25 / RT_GAUGE_MAX * 100) + '%">25%</span><span style="left:' + (30 / RT_GAUGE_MAX * 100) + '%">30%</span></div>' +
+    '<div class="rt-stats">' +
+    '<div class="rt-stat"><div class="k">' + t("rtNetLbl") + '</div><div class="v">' + money(parseFloat(latest.netSales) || 0) + "</div></div>" +
+    '<div class="rt-stat"><div class="k">' + t("rtLaborLbl") + '</div><div class="v">' + money(parseFloat(latest.laborCost) || 0) + "</div></div>" +
+    '<div class="rt-stat"><div class="k">' + t("rtHeadLbl") + '</div><div class="v">' + (parseFloat(latest.headcount) || 0) + "</div></div>" +
+    '<div class="rt-stat"><div class="k">' + t("rtHoursLbl") + '</div><div class="v">' + fmtH(latest.hoursAccrued) + "</div></div>" +
+    "</div>";
+  html += '<div class="rt-sec"><div class="rt-sec-t">' + t("rtChartTitle") + "</div>" + rtHourlyChartHtml(hourly) + "</div>";
+  var calc = (hourly && hourly.rows) ? rtHourlyCalc(hourly.rows) : null;
+  if (calc && calc.lastWeekTotal !== null && calc.lastWeekTotal > 0){
+    var dMoney = round2(calc.todayTotal - calc.lastWeekTotal);
+    var dPct = (calc.todayTotal - calc.lastWeekTotal) / calc.lastWeekTotal * 100;
+    var dCol = dMoney >= 0 ? "#86efac" : "#fca5a5";
+    html += '<div class="rt-sec"><div class="rt-sec-t">' + t("rtCmpTitle", { h: calc.cutoff }) + "</div>" +
+      '<div class="rt-cmp">' +
+      '<div class="rt-stat"><div class="k">' + t("rtLegendToday") + '</div><div class="v">' + money(calc.todayTotal) + "</div></div>" +
+      '<div class="rt-stat"><div class="k">' + t("rtLegendLW") + '</div><div class="v">' + money(calc.lastWeekTotal) + "</div></div>" +
+      "</div>" +
+      '<div class="rt-delta" style="color:' + dCol + '">' + (dMoney >= 0 ? "+" : "") + money(dMoney) + " (" + (dPct >= 0 ? "+" : "") + dPct.toFixed(1) + "%)</div></div>";
+  }
+  var fc = rtForecast(snaps, (hourly && hourly.rows) ? hourly : null);
+  if (fc){
+    html += '<div class="rt-sec"><div class="rt-sec-t">' + t("rtFcTitle") + "</div>" +
+      '<div class="rt-cmp">' +
+      '<div class="rt-stat"><div class="k">' + t("rtFcNet") + '</div><div class="v">' + money(fc.net) + "</div></div>" +
+      '<div class="rt-stat"><div class="k">' + t("rtFcPct") + '</div><div class="v" style="color:' + rtPctColor(fc.pct) + '">' + fc.pct.toFixed(1) + "%</div></div>" +
+      "</div></div>";
+  }
+  var tail = snaps.slice(-8).reverse();
+  html += '<div class="rt-sec"><div class="rt-sec-t">' + t("rtSnapTitle") + '</div><div class="scrollx"><table class="rt-tbl"><tr><th>' + t("rtThTime") + "</th><th>" + t("rtNetLbl") + "</th><th>" + t("rtLaborLbl") + "</th><th>" + t("thLaborPct") + "</th></tr>" +
+    tail.map(function(s){
+      var p = rtPctOf(s);
+      return "<tr><td>" + escHtml(String(s.ts || "").slice(11, 16)) + "</td><td>" + money(parseFloat(s.netSales) || 0) + "</td><td>" + money(parseFloat(s.laborCost) || 0) + '</td><td style="color:' + rtPctColor(p) + '">' + (p === null ? "—" : p.toFixed(1) + "%") + "</td></tr>";
+    }).join("") + "</table></div></div>";
+  html += "</div>";
+  panel.innerHTML = html;
+}
 function renderAdmin(){
   renderPetty();
   renderTipsDist();
@@ -1813,6 +2053,7 @@ function renderAdmin(){
         '<div class="lh-n">' + t("primeNote") + '</div>';
     } else { pband.style.display = "none"; pband.innerHTML = ""; }
   } else { pband.style.display = "none"; pband.innerHTML = ""; }
+  renderRtPanel();
   var net = sum(rows,"netSales"), tips = sum(rows,"totalTips"), cash = sum(rows,"cashSales"),
       card = sum(rows,"cardSales"), cardTips = sum(rows,"cardTips"), env = sum(rows,"envelope");
   var avgPct = rows.length ? rows.reduce(function(a,r){ return a+(parseFloat(r.tipsPct)||0); },0)/rows.length : 0;
