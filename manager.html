@@ -484,6 +484,7 @@
     </div>
     <button class="btn" id="btn-submit" onclick="submitForm()" data-i18n="btnSubmit">送出今日結帳 ✓</button>
       <div class="hint" style="text-align:center" id="sync-note"></div>
+      <div class="hint" style="text-align:center" id="draft-note"></div>
     </div>
   </section>
 
@@ -951,7 +952,8 @@ var I18N = {
   openingToast:{zh:"✓ 開店點算已送出並同步（{date}）",en:"✓ Opening count submitted & synced ({date})"},
   openingLocalToast:{zh:"✓ 開店點算已儲存（本機模式，{date}）",en:"✓ Opening count saved on this device ({date})"},
   loadedEntry:{zh:"📄 已帶入 {date} 已送出的紀錄，修改後再送出即可覆蓋。",en:"📄 Loaded the record already submitted for {date} — edit and submit again to overwrite it."},
-  draftRestored:{zh:"📝 已恢復未送出的輸入（切換 App 前自動暫存），請核對後繼續填。",en:"📝 Restored your unsent entries (auto-saved before you switched apps) — please review and continue."},
+  draftRestored:{zh:"📝 已恢復未送出的輸入（草稿 {time}），請核對後繼續填。",en:"📝 Restored your unsent entries (draft {time}) — please review and continue."},
+  draftSaved:{zh:"草稿已儲存 {time}",en:"Draft saved {time}"},
   loadedOpening:{zh:"📄 已帶入 {date} 已送出的開店點算，修改後再送出即可覆蓋。",en:"📄 Loaded the opening count for {date} — edit and submit again to overwrite it."},
   openInfoBy:{zh:"由 {name} 點算{time}，差額已自動帶入下方欄位，可再手動調整。",en:"Counted by {name}{time}. The difference has been filled in below — you can still adjust it."},
   openerDefault:{zh:"開店人員",en:"opening staff"},
@@ -1366,16 +1368,30 @@ function submitForm(){
 }
 
 
-/* ---------- 未送出草稿自動暫存（2026-12-11） ----------
+/* ---------- 未送出草稿自動暫存（2026-12-11；2026-12-20 升級） ----------
    Erica 回報：結帳輸入到一半切去計算機等 App，頁面被系統重載、數字全消失。
    欄位一有輸入就存本機（切 App 的 visibilitychange／pagehide 也存）；
-   重載後若草稿比已送出紀錄新（或該日尚無紀錄），自動帶回並提示。送出即清除。 */
-var LS_DRAFT = "hoja_closing_draft_v1";
+   重載後若草稿比已送出紀錄新（或該日尚無紀錄），自動帶回並提示。送出即清除。
+   2026-12-20 升級：草稿改每天各留一張（多槽 map、每店最近 7 天），
+   舊版 v1 單槽草稿首次讀取時自動遷移併入、不遺失；送出鈕下方顯示「草稿已儲存 HH:MM」。 */
+var LS_DRAFT = "hoja_closing_draft_v1"; /* 舊版單槽 key，僅供遷移讀取 */
+var LS_DRAFTS = "hoja_closing_drafts_v2"; /* 多槽：{ "store|date": draft } */
+var DRAFT_KEEP = 7;
 var DRAFT_FIELDS = ["f-server","f-notes","f-opendiff","f-c1","f-c2","f-c3","f-c1s","f-c2s","f-c3s","f-c1n","f-c2n","f-c3n","f-cashsales","f-cardtips","f-netsales","f-takeout","f-ck","f-cardsales"];
 function draftFieldIds(){
   var ids = DRAFT_FIELDS.slice();
   DENOMS.forEach(function(d, i){ ids.push("dn-"+i); ids.push("fd-"+i); ids.push("ed-"+i); });
   return ids;
+}
+function draftKey(store, date){ return (store || "") + "|" + (date || ""); }
+function draftTimeStr(ts){
+  if (!ts) return "";
+  var d = new Date(ts);
+  return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+}
+function showDraftSaved(ts){
+  var el = $("draft-note"); if (!el) return;
+  el.textContent = ts ? t("draftSaved", { time: draftTimeStr(ts) }) : "";
 }
 function saveDraft(){
   var fd = $("f-date"); if (!fd || !fd.value) return;
@@ -1386,12 +1402,57 @@ function saveDraft(){
     if (v !== "" && !(/s$/.test(id) && v === "1")) any = true;
   });
   if (!any){ clearDraft(); return; }
-  try{ storeSet(LS_DRAFT, JSON.stringify({ store: cfg.store, date: fd.value, vals: vals, zPhoto: zPhotoName || "", zScanned: zScanned ? 1 : "", receipts: ($("f-receipts") && $("f-receipts").checked) ? 1 : "", ts: Date.now() })); }catch(e){}
+  var now = Date.now();
+  var map = loadDrafts();
+  map[draftKey(cfg.store, fd.value)] = { store: cfg.store, date: fd.value, vals: vals, zPhoto: zPhotoName || "", zScanned: zScanned ? 1 : "", receipts: ($("f-receipts") && $("f-receipts").checked) ? 1 : "", ts: now };
+  saveDrafts(map);
+  showDraftSaved(now);
 }
 function loadDraft(){
-  try{ var d = JSON.parse(storeGet(LS_DRAFT) || "null"); return (d && d.vals) ? d : null; }catch(e){ return null; }
+  var fd = $("f-date"); if (!fd || !fd.value) return null;
+  var d = loadDrafts()[draftKey(cfg.store, fd.value)];
+  return (d && d.vals) ? d : null;
 }
-function clearDraft(){ try{ storeSet(LS_DRAFT, ""); }catch(e){} }
+function clearDraft(){
+  var fd = $("f-date"); if (!fd || !fd.value) return;
+  var map = loadDrafts();
+  var k = draftKey(cfg.store, fd.value);
+  if (map[k]){ delete map[k]; saveDrafts(map); }
+  showDraftSaved(0);
+}
+function loadDrafts(){
+  var map = null;
+  try{ map = JSON.parse(storeGet(LS_DRAFTS) || "null"); }catch(e){}
+  if (!map || typeof map !== "object") map = {};
+  /* 遷移舊版 v1 單槽：併入對應 store|date 格（較新者優先）後清掉 v1 key，只做一次 */
+  try{
+    var raw = storeGet(LS_DRAFT);
+    if (raw){
+      var old = JSON.parse(raw);
+      if (old && old.vals && old.store && old.date){
+        var k = draftKey(old.store, old.date);
+        if (!map[k] || (old.ts || 0) >= (map[k].ts || 0)) map[k] = old;
+      }
+      storeSet(LS_DRAFT, "");
+      saveDrafts(map);
+    }
+  }catch(e){}
+  return map;
+}
+function saveDrafts(map){
+  /* 修剪：每店只保留最近 DRAFT_KEEP 個日期的草稿，避免本機儲存無限成長 */
+  var byStore = {};
+  Object.keys(map).forEach(function(k){
+    var d = map[k];
+    if (!d || !d.store || !d.date || !d.vals){ delete map[k]; return; }
+    (byStore[d.store] = byStore[d.store] || []).push(k);
+  });
+  Object.keys(byStore).forEach(function(s){
+    byStore[s].sort(function(a, b){ return map[a].date < map[b].date ? 1 : (map[a].date > map[b].date ? -1 : 0); });
+    byStore[s].slice(DRAFT_KEEP).forEach(function(k){ delete map[k]; });
+  });
+  try{ storeSet(LS_DRAFTS, JSON.stringify(map)); }catch(e){}
+}
 function applyDraft(d){
   draftFieldIds().forEach(function(id){
     var el = $(id); if (el && d.vals[id] !== undefined) el.value = d.vals[id];
@@ -1561,8 +1622,9 @@ function loadEntryForDate(){
   }
   applyOpeningForDate();
   var dd = loadDraft();
+  showDraftSaved(dd ? dd.ts : 0);
   if (dd && dd.store === cfg.store && dd.date === date && (!rec || (dd.ts || 0) > (Date.parse(rec.submittedAt || "") || 0))){
-    if (applyDraft(dd)) $("sync-note").textContent = t("draftRestored");
+    if (applyDraft(dd)) $("sync-note").textContent = t("draftRestored", { time: draftTimeStr(dd.ts) });
   }
 }
 function loadOpeningForDate(){
