@@ -980,6 +980,10 @@ var I18N = {
   rtNoSnapYet:{zh:"尚無任何快照紀錄",en:"No snapshots recorded yet"},
   rtUpdated:{zh:"最後更新 {time}",en:"Last updated {time}"},
   rtRefresh:{zh:"↻ 重新整理",en:"↻ Refresh"},
+  rtRefreshing:{zh:"⟳ 更新中…",en:"⟳ Refreshing…"},
+  rtToastNew:{zh:"已更新到最新快照 {time}",en:"Updated to the latest snapshot {time}"},
+  rtToastSame:{zh:"已重新整理，資料已是最新（最後更新 {time}）；新快照每 30 分鐘產生一次",en:"Already up to date (last update {time}); new snapshots arrive every 30 minutes"},
+  rtToastFail:{zh:"重新整理失敗，請再試一次",en:"Refresh failed, please try again"},
   rtNetLbl:{zh:"淨營業額 Net Sales",en:"Net Sales"},
   rtLaborLbl:{zh:"人事成本 Labor Cost",en:"Labor Cost"},
   rtHeadLbl:{zh:"在班人數",en:"On Shift"},
@@ -1779,7 +1783,7 @@ function addPetty(){
 function loadAdmin(){
   $("admin-note").textContent = t("adminLoading");
   if (cfg.endpoint){
-    jsonpGet(cfg.endpoint + "?pin=" + encodeURIComponent(cfg.pin)).then(function(j){
+    return jsonpGet(cfg.endpoint + "?pin=" + encodeURIComponent(cfg.pin)).then(function(j){
       if (j && j.records){
         allRecords = j.records;
         allOpenings = j.openings ? j.openings : [];
@@ -1808,6 +1812,7 @@ function loadAdmin(){
   } else {
     allRecords = loadLocal(); allOpenings = loadOpenings(); allLabor = []; allFood = []; allEmpHours = []; allTipsDiff = []; allTipsDist = []; allBillGuide = []; allDrinkTickets = []; allDrinkRoster = []; allRtLabor = []; allRtHourly = null; renderAdmin();
     $("admin-note").textContent = t("adminSrcLocal", { n: allRecords.length });
+    return Promise.resolve();
   }
 }
 /* 期間篩選一律以多倫多（店的營業日）日期為準：在台灣看後台才不會差一天 */
@@ -2006,6 +2011,33 @@ function rtPickHourly(h, store){
   if (!b) return null;
   return { store: store, date: b.date || "", capturedAt: b.capturedAt || "", rows: b.rows || [] };
 }
+function rtLatestTs(){
+  var today = torontoTodayStr();
+  var mine = (allRtLabor || []).filter(function(s){ return String(s.store) === String(cfg.store) && s.date === today; });
+  if (!mine.length) return "";
+  return mine.map(function(s){ return s.ts || ""; }).sort().pop() || "";
+}
+var rtRefreshing = false;
+function rtRefreshClick(btn){
+  if (rtRefreshing) return;
+  rtRefreshing = true;
+  var prev = rtLatestTs();
+  var old = btn ? btn.textContent : "";
+  if (btn){ btn.disabled = true; btn.textContent = t("rtRefreshing"); }
+  var done = function(ok){
+    rtRefreshing = false;
+    if (btn){ btn.disabled = false; btn.textContent = old; }
+    var now = rtLatestTs();
+    var time = now ? now.slice(11, 16) : "—";
+    if (!ok) toast(t("rtToastFail"));
+    else if (now && now !== prev) toast(t("rtToastNew", { time: time }));
+    else toast(t("rtToastSame", { time: time }));
+  };
+  var p;
+  try { p = loadAdmin(); } catch(e){ done(false); return; }
+  if (p && typeof p.then === "function") p.then(function(){ done(true); }, function(){ done(false); });
+  else done(true);
+}
 function renderRtPanel(){
   var panel = $("rt-panel"); if (!panel) return;
   var band = $("admin-labor-band"), kpis = $("kpis");
@@ -2024,7 +2056,7 @@ function renderRtPanel(){
   var byTs = function(a, b){ return a.ts < b.ts ? -1 : (a.ts > b.ts ? 1 : 0); };
   var snaps = mine.filter(function(s){ return s.date === today; }).slice().sort(byTs);
   var head = '<div class="rt-head"><span class="rt-title">' + t("rtTitle") + " · " + escHtml(storeName(store)) + "</span>" +
-    '<button class="rt-refresh" onclick="loadAdmin()">' + t("rtRefresh") + "</button></div>";
+    '<button class="rt-refresh" onclick="rtRefreshClick(this)">' + t("rtRefresh") + "</button></div>";
   if (!snaps.length){
     var lastAll = mine.slice().sort(byTs).pop();
     panel.innerHTML = '<div class="rt-card">' + head +
