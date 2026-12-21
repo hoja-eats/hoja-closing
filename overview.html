@@ -539,8 +539,10 @@ function render(){
     $("ovtab-panel-sales").style.display = "none";
     $("ovtab-panel-weekly").style.display = "none";
     $("today-panel").style.display = "";
+    $("labor-hero").style.display = "none";
     renderTodayPanel();
   } else {
+    $("labor-hero").style.display = "";
     $("kpis").style.display = "";
     $("ovtab-bar").style.display = "";
     $("ovtab-panel-sales").style.display = "";
