@@ -43,6 +43,15 @@ input[type=date]{font-size:16px;padding:8px 10px;border:1px solid #ccc;border-ra
 .labor-hero .lh-sub{font-size:13px;opacity:.92}
 .labor-hero .lh-stores{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .labor-hero .lh-chip{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:4px 12px;font-size:13px}
+.labor-hero .lh-rt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.lh-rt-cell{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:12px 14px}
+.lh-rt-store{font-size:13px;font-weight:700;letter-spacing:.05em;opacity:.9}
+.lh-rt-pct{font-size:30px;font-weight:800;line-height:1.2;font-family:var(--font-display);color:#fff}
+.lh-rt-pct.rt-bad{color:#fca5a5}
+.lh-rt-pct.rt-warn{color:#fcd34d}
+.lh-rt-line{font-size:12.5px;opacity:.92;margin-top:2px}
+.lh-rt-note{font-size:11.5px;opacity:.7;margin-top:4px}
+.lh-rt-none{font-size:13px;opacity:.75;margin-top:6px}
 td.lpct{font-weight:700}
 td.lpct.warn{color:#b91c1c}
 td.lpct.mid{color:#b45309}
@@ -111,7 +120,7 @@ th:nth-child(2),td:nth-child(2){text-align:left}
     <p class="muted" id="load-note"></p>
   </div>
   <div class="labor-hero" id="labor-hero">
-    <div class="lh-title">👥 人事成本 LABOR COST · 本期間（篩選範圍）</div>
+    <div class="lh-title" id="lh-title">👥 人事成本 LABOR COST · 本期間（篩選範圍）</div>
     <div class="lh-pct" id="lh-pct">—</div>
     <div class="lh-sub" id="lh-sub">尚無人事成本資料</div>
     <div class="lh-stores" id="lh-stores"></div>
@@ -164,7 +173,7 @@ th:nth-child(2),td:nth-child(2){text-align:left}
 "use strict";
 var ENDPOINT = "https://script.google.com/macros/s/AKfycbxO6lz_u4VRalfLfmGfIVCT5vTpPTKRIP2QYVaAsqe28KD_0vlWm0C0jO7fS-jrrGOCxQ/exec";
 var pin = "";
-var allRecords = [], allOpenings = [], allLabor = [], allFood = [];
+var allRecords = [], allOpenings = [], allLabor = [], allFood = [], allRtLabor = [];
 var storeFilter = "", rangeMode = "7";
 var STORE_COLOR = { "一店":"var(--s1)", "二店":"var(--s2)", "三店":"var(--s3)" };
 var STORE_CLASS = { "一店":"s1", "二店":"s2", "三店":"s3" };
@@ -223,6 +232,7 @@ function loadData(){
       allRecords = j.records;
       allOpenings = j.openings ? j.openings : [];
       allLabor = j.labor ? j.labor : [];
+      allRtLabor = j.rtlabor ? j.rtlabor : [];
       allFood = j.food ? j.food : [];
       allPetty = j.petty ? j.petty : { balances: {}, entries: [] };
       $("load-note").textContent = "資料來源：Google 試算表，共 " + allRecords.length + " 筆結帳紀錄。";
@@ -389,6 +399,36 @@ function renderPettyStrip(){
       return "<tr><td>" + en.store + "</td><td>" + en.date + "</td><td>" + en.kind + "</td><td>" + (en.kind === "收入" ? "+" : "−") + money(en.amount) + "</td><td>" + String(en.note || "").replace(/&/g,"&amp;").replace(/</g,"&lt;") + "</td><td>" + String(en.by || "").replace(/&/g,"&amp;").replace(/</g,"&lt;") + "</td></tr>";
     }).join("") + "</tbody></table>" : "";
 }
+/* 今日即時人事成本（後端 v3.31 rtlabor 快照）：挑某店多倫多今日最新一筆（ts 最大） */
+function rtLatestOf(store){
+  var t = torontoToday(), best = null;
+  (allRtLabor || []).forEach(function(r){
+    if (!r || r.store !== store || String(r.date || "") !== t) return;
+    if (!best || String(r.ts || "") > String(best.ts || "")) best = r;
+  });
+  return best;
+}
+function rtPctText(p){
+  return (Math.round(parseFloat(p) * 100) / 100).toString() + "%";
+}
+function rtHeroCellsHtml(){
+  var stores = ["一店", "二店", "三店"].filter(function(s){ return !storeFilter || s === storeFilter; });
+  return stores.map(function(s){
+    var r = rtLatestOf(s);
+    if (!r) return '<div class="lh-rt-cell"><div class="lh-rt-store">' + s + '</div><div class="lh-rt-none">尚無即時資料</div></div>';
+    var p = (r.laborPct === null || r.laborPct === undefined || r.laborPct === "") ? NaN : parseFloat(r.laborPct);
+    var head = isNaN(p)
+      ? '<div class="lh-rt-pct">—</div><div class="lh-rt-note">營業額暫缺</div>'
+      : '<div class="lh-rt-pct' + (p >= 30 ? " rt-bad" : (p >= 25 ? " rt-warn" : "")) + '">' + rtPctText(p) + '</div>';
+    var netTxt = (r.netSales === null || r.netSales === undefined || r.netSales === "") ? "—" : money(r.netSales);
+    var hm = String(r.ts || "").slice(11, 16);
+    return '<div class="lh-rt-cell"><div class="lh-rt-store">' + s + '</div>' + head +
+      '<div class="lh-rt-line">營業額 Net Sales ' + netTxt + '</div>' +
+      '<div class="lh-rt-line">人事成本 Labor Cost ' + money(r.laborCost) + '</div>' +
+      '<div class="lh-rt-line">在班 ' + (parseInt(r.headcount, 10) || 0) + ' 人 · 累計工時 ' + (parseFloat(r.hoursAccrued) || 0).toFixed(1) + ' h</div>' +
+      (hm ? '<div class="lh-rt-note">最後更新 ' + hm + '</div>' : "") + '</div>';
+  }).join("");
+}
 function render(){
   renderPettyStrip();
   renderPrime();
@@ -397,8 +437,16 @@ function render(){
       tips = sum(rows,"totalTips"), ctips = sum(rows,"cardTips"), env = sum(rows,"envelope");
   var avgTips = net > 0 ? (tips / net * 100) : 0;
   var lp = laborPairSums(filteredLabor());
-  $("lh-pct").textContent = lp.net > 0 ? (lp.labor / lp.net * 100).toFixed(1) + "%" : "—";
-  $("lh-sub").textContent = lp.labor > 0 ? ("人事成本合計 " + money(lp.labor) + " ÷ 營業額 " + money(lp.net) + "（同時有營業額與人事成本的店日）") : "尚無人事成本資料";
+  var rtToday = (rangeMode === "today");
+  $("lh-title").textContent = rtToday ? "👥 人事成本 LABOR COST · 今日即時" : "👥 人事成本 LABOR COST · 本期間（篩選範圍）";
+  if (rtToday){
+    $("lh-pct").style.display = "none";
+    $("lh-sub").textContent = "即時快照 · 每 30 分鐘更新（定案數字以結帳與每日人事成本為準）";
+  } else {
+    $("lh-pct").style.display = "";
+    $("lh-pct").textContent = lp.net > 0 ? (lp.labor / lp.net * 100).toFixed(1) + "%" : "—";
+    $("lh-sub").textContent = lp.labor > 0 ? ("人事成本合計 " + money(lp.labor) + " ÷ 營業額 " + money(lp.net) + "（同時有營業額與人事成本的店日）") : "尚無人事成本資料";
+  }
   var days = {};
   rows.forEach(function(r){ days[r.store + "|" + r.date] = true; });
   var kpiDefs = [
@@ -422,10 +470,16 @@ function render(){
     var lp2 = laborPairSums(allLabor.filter(function(l){ return l.store === st && inRange(l); }));
     return { store: st, net: sum(sr,"netSales"), tips: sum(sr,"totalTips"), days: sr.length, labor: lp2.labor, laborNet: lp2.net };
   });
-  $("lh-stores").innerHTML = cmp.filter(function(c){ return !storeFilter || c.store === storeFilter; }).map(function(c){
-    if (!(c.labor > 0)) return '<span class="lh-chip">' + c.store + ' 無資料</span>';
-    return '<span class="lh-chip">' + c.store + ' <b>' + money(c.labor) + '</b>' + (c.laborNet > 0 ? '（' + (c.labor / c.laborNet * 100).toFixed(1) + '%）' : '') + '</span>';
-  }).join("");
+  if (rtToday){
+    $("lh-stores").className = "lh-stores lh-rt-grid";
+    $("lh-stores").innerHTML = rtHeroCellsHtml();
+  } else {
+    $("lh-stores").className = "lh-stores";
+    $("lh-stores").innerHTML = cmp.filter(function(c){ return !storeFilter || c.store === storeFilter; }).map(function(c){
+      if (!(c.labor > 0)) return '<span class="lh-chip">' + c.store + ' 無資料</span>';
+      return '<span class="lh-chip">' + c.store + ' <b>' + money(c.labor) + '</b>' + (c.laborNet > 0 ? '（' + (c.labor / c.laborNet * 100).toFixed(1) + '%）' : '') + '</span>';
+    }).join("");
+  }
   var totalNet = cmp.reduce(function(a,c){ return a + c.net; }, 0) || 1;
   $("cmp-period").textContent = "(" + rows.length + " 筆)";
   $("compare").innerHTML = cmp.map(function(c){
@@ -513,7 +567,7 @@ function exportCSV(){
   URL.revokeObjectURL(a.href);
 }
 function lock(){
-  pin = ""; allRecords = []; allOpenings = []; allLabor = []; allFood = [];
+  pin = ""; allRecords = []; allOpenings = []; allLabor = []; allFood = []; allRtLabor = [];
   $("main-view").style.display = "none";
   $("error-box").style.display = "none";
   $("gate").style.display = "block";
