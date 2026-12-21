@@ -107,6 +107,12 @@
   .labor-hero .lh-t{font-size:12px; letter-spacing:.06em; opacity:.85; font-weight:700;}
   .labor-hero .lh-p{font-size:36px; font-weight:800; line-height:1.15; font-family:var(--font-display);}
   .labor-hero .lh-s{font-size:12.5px; opacity:.92;}
+  .lh-grid{display:grid; grid-template-columns:1fr 1fr;}
+  .lh-half{min-width:0;}
+  .lh-half-r{border-left:1px solid rgba(255,255,255,.22); padding-left:14px;}
+  .lh-half-l{padding-right:14px;}
+  #admin-labor-band .lh-p{font-size:34px;}
+  .labor-hero .lh-n2{font-size:11px; opacity:.75; margin-top:3px; line-height:1.45;}
   .kpi{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px;}
   .kpi .k{font-size:12.5px; color:var(--muted);}
   .kpi .v{font-size:21px; font-weight:800; color:var(--orange-dark); font-variant-numeric:tabular-nums; margin-top:2px; font-family:var(--font-display);}
@@ -926,7 +932,11 @@ var I18N = {
   primeBandSub:{zh:"人事 {labor} ＋ 食材 {food} ÷ 營業額 {net}（{start} ～ {end}）",en:"Labor {labor} + Food {food} ÷ Sales {net} ({start} – {end})"},
   primeNote:{zh:"食材＝本地食材採購（不含台灣船運進貨）；二店為中央廚房，採購含供應一、三店的部分。目標 55–60%。",en:"Food = local food purchases (excl. Taiwan shipments). Store 2 is the central kitchen; its purchases include supplies for Stores 1 & 3. Target 55–60%."},
   thFood:{zh:"食材採購",en:"Food Purchases"},
-  laborBandSub:{zh:"人事成本 {amt} ÷ 營業額 {net}（同時有營業額與人事成本的日子）",en:"Labor {amt} ÷ Sales {net} (days with both)"},
+  laborBandSub:{zh:"人事成本 {amt} ÷ 營業額 {net}",en:"Labor {amt} ÷ Sales {net}"},
+  laborBandNote:{zh:"同時有營業額與人事成本的日子",en:"Days with both sales & labor"},
+  foodBandTitle:{zh:"🍽 食材成本 · 本期間",en:"🍽 Food Cost · This Period"},
+  foodBandSub:{zh:"食材 {amt} ÷ 營業額 {net}",en:"Food {amt} ÷ Sales {net}"},
+  foodBandNoData:{zh:"本期間無食材資料",en:"No food data in this period"},
   laborProv:{zh:"暫定",en:"prov."},
   kpiTips:{zh:"小費合計 Total Tips",en:"Total Tips"},
   kpiCash:{zh:"現金營業額 Cash",en:"Cash Sales"},
@@ -1842,9 +1852,17 @@ function renderAdmin(){
   var band = $("admin-labor-band");
   if (lrows.length){
     band.style.display = "block";
-    band.innerHTML = '<div class="lh-t">' + t("laborBandTitle") + '</div>' +
+    var fBandPct = (fWeeks && fNet > 0) ? (fFood / fNet * 100).toFixed(1) + "%" : "—";
+    var fBandSub = fWeeks ? t("foodBandSub", { amt: money(fFood), net: money(fNet) }) : t("foodBandNoData");
+    band.innerHTML = '<div class="lh-grid">' +
+      '<div class="lh-half lh-half-l"><div class="lh-t">' + t("laborBandTitle") + '</div>' +
       '<div class="lh-p">' + (lpNet > 0 ? (lpLabor / lpNet * 100).toFixed(1) + "%" : "—") + '</div>' +
-      '<div class="lh-s">' + t("laborBandSub", { amt: money(lpLabor), net: money(lpNet) }) + (anyProv ? ' · <b>' + t("laborProv") + '</b>' : '') + '</div>';
+      '<div class="lh-s">' + t("laborBandSub", { amt: money(lpLabor), net: money(lpNet) }) + '</div>' +
+      '<div class="lh-n2">' + t("laborBandNote") + (anyProv ? ' · <b>' + t("laborProv") + '</b>' : '') + '</div></div>' +
+      '<div class="lh-half lh-half-r"><div class="lh-t">' + t("foodBandTitle") + '</div>' +
+      '<div class="lh-p">' + fBandPct + '</div>' +
+      '<div class="lh-s">' + fBandSub + '</div></div>' +
+      '</div>';
   } else { band.style.display = "none"; band.innerHTML = ""; }
   // Prime Cost band: trailing 4 weeks from this store's latest closing date (not range-bound)
   var pband = $("admin-prime-band");
