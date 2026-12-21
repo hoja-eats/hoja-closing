@@ -175,7 +175,7 @@ th:nth-child(2),td:nth-child(2){text-align:left}
   <div class="card">
     <h3 style="margin-top:0">📈 今日營業額走勢（累計）</h3>
     <div id="today-trend"></div>
-    <p class="muted" style="margin-bottom:0">快照走勢：每 30 分鐘一筆即時快照的累計淨營業額 Net Sales，點與點等距排列（非時間比例）。</p>
+    <p class="muted" style="margin-bottom:0">每 30 分鐘即時快照 · 累計淨營業額 Net Sales（橫軸為時間比例；缺資料逾 75 分鐘自動斷線）。</p>
   </div>
   </div>
   <div class="card center" id="error-box" style="display:none">
@@ -495,34 +495,103 @@ function rtCmpRowHtml(s){
   }
   return html + '</div>';
 }
-function rtTrendHtml(s){
-  var tag = '<span class="store-tag ' + (STORE_CLASS[s] || "") + '">' + s + '</span>';
-  var pts = rtDaySnaps(s, torontoToday()).filter(function(r){
-    return r.netSales !== null && r.netSales !== undefined && r.netSales !== "" && !isNaN(parseFloat(r.netSales));
+function rtKfmt(v){
+  if (!(v > 0)) return "$0";
+  if (v >= 1000) return "$" + (Math.round(v / 100) / 10) + "k";
+  return "$" + Math.round(v);
+}
+function rtMoney0(v){
+  return "$" + String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+/* 今日營業額走勢合併圖（2026-12-20 Erica 指示細緻版）：三店同一張 SVG、橫軸時間比例、
+   Y 軸 nice ticks、每點小圓、線尾標籤；netSales 空值的快照先篩掉（不畫成 0），
+   相鄰點時間差 > 75 分鐘斷線，不跨缺口連線。 */
+function rtTrendChartHtml(stores){
+  var today = torontoToday();
+  var series = stores.map(function(s){
+    var pts = rtDaySnaps(s, today).filter(function(r){
+      return r.netSales !== null && r.netSales !== undefined && r.netSales !== "" && !isNaN(parseFloat(r.netSales));
+    }).map(function(r){
+      var ts = String(r.ts || "");
+      return { m: (parseInt(ts.slice(11, 13), 10) || 0) * 60 + (parseInt(ts.slice(14, 16), 10) || 0), v: parseFloat(r.netSales) };
+    });
+    return { store: s, pts: pts };
   });
-  if (!pts.length) return '<div style="margin-bottom:12px">' + tag + ' <span class="muted">尚無走勢資料</span></div>';
-  var W = 300, H = 64, PAD = 8;
-  var maxV = 0;
-  pts.forEach(function(r){ var v = parseFloat(r.netSales); if (v > maxV) maxV = v; });
+  var totalPts = 0, maxV = 0, minM = Infinity, maxM = -Infinity;
+  series.forEach(function(se){
+    se.pts.forEach(function(p){
+      totalPts++;
+      if (p.v > maxV) maxV = p.v;
+      if (p.m < minM) minM = p.m;
+      if (p.m > maxM) maxM = p.m;
+    });
+  });
+  if (!totalPts) return '<div class="muted">尚無走勢資料</div>';
+  var legend = '<div style="margin-bottom:6px">' + series.map(function(se){
+    var col = STORE_COLOR[se.store] || "#888";
+    if (!se.pts.length)
+      return '<span style="margin-right:14px"><span class="store-tag ' + (STORE_CLASS[se.store] || "") + '">' + se.store + '</span> <span class="muted">尚無走勢資料</span></span>';
+    return '<span style="margin-right:14px"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + col + ';margin-right:5px"></span>' + se.store + ' ' + money(se.pts[se.pts.length - 1].v) + '</span>';
+  }).join("") + '</div>';
+  var W = 720, H = 260, PL = 44, PR = 92, PT = 10, PB = 26;
+  var PW = W - PL - PR, PH = H - PT - PB;
+  var x0 = minM - 15, x1 = maxM + 15;
+  if (x1 - x0 < 60){ var mid = (x0 + x1) / 2; x0 = mid - 30; x1 = mid + 30; }
+  function X(m){ return PL + (m - x0) / (x1 - x0) * PW; }
   if (!(maxV > 0)) maxV = 1;
-  function px(i){ return pts.length === 1 ? W / 2 : PAD + i * (W - 2 * PAD) / (pts.length - 1); }
-  function py(v){ return (H - 6) - (v / maxV) * (H - 14); }
-  var col = STORE_COLOR[s] || "#888";
-  var inner = "";
-  if (pts.length > 1){
-    var line = pts.map(function(r, i){ return px(i).toFixed(1) + "," + py(parseFloat(r.netSales)).toFixed(1); }).join(" ");
-    inner += '<polyline points="' + line + '" fill="none" style="stroke:' + col + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+  var rawStep = maxV / 4, mag = Math.pow(10, Math.floor(Math.log10(rawStep))), norm = rawStep / mag;
+  var step = mag * (norm <= 1 ? 1 : (norm <= 2 ? 2 : (norm <= 2.5 ? 2.5 : (norm <= 5 ? 5 : 10))));
+  var yMax = Math.ceil(maxV / step) * step;
+  if (!(yMax > 0)) yMax = step;
+  function Y(v){ return PT + PH - (v / yMax) * PH; }
+  var svg = "";
+  for (var gv = 0; gv <= yMax + step * 0.001; gv += step){
+    var gy = Y(gv);
+    svg += '<line x1="' + PL + '" y1="' + gy.toFixed(1) + '" x2="' + (PL + PW) + '" y2="' + gy.toFixed(1) + '" stroke="#eee" stroke-width="1"/>';
+    svg += '<text x="' + (PL - 6) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" font-size="11" fill="#888">' + rtKfmt(gv) + '</text>';
   }
-  var li = pts.length - 1, lv = parseFloat(pts[li].netSales);
-  inner += '<circle cx="' + px(li).toFixed(1) + '" cy="' + py(lv).toFixed(1) + '" r="3.5" style="fill:' + col + '"/>';
-  if (pts.length === 1) inner += '<text x="' + (W / 2) + '" y="' + Math.max(10, py(lv) - 8) + '" text-anchor="middle" font-size="11" fill="#666">' + money(lv) + '</text>';
-  return '<div style="margin-bottom:12px"><svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:64px;display:block" preserveAspectRatio="none" role="img" aria-label="' + s + ' 今日營業額走勢">' + inner + '</svg>' +
-    '<div class="rt-trend-cap">' + tag + ' 目前 ' + money(lv) + '（' + pts.length + ' 筆快照）</div></div>';
+  svg += '<line x1="' + PL + '" y1="' + (PT + PH) + '" x2="' + (PL + PW) + '" y2="' + (PT + PH) + '" stroke="#ddd" stroke-width="1"/>';
+  for (var tm = Math.ceil(x0 / 120) * 120; tm <= x1; tm += 120){
+    var hh = Math.floor(tm / 60), mm = tm % 60;
+    svg += '<text x="' + X(tm).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" fill="#888">' + (hh < 10 ? "0" : "") + hh + ":" + (mm < 10 ? "0" : "") + mm + '</text>';
+  }
+  var endLabels = [];
+  series.forEach(function(se){
+    if (!se.pts.length) return;
+    var col = STORE_COLOR[se.store] || "#888";
+    var seg = [se.pts[0]];
+    function flush(){
+      if (seg.length > 1)
+        svg += '<polyline points="' + seg.map(function(p){ return X(p.m).toFixed(1) + "," + Y(p.v).toFixed(1); }).join(" ") + '" fill="none" style="stroke:' + col + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
+      seg = [];
+    }
+    for (var i = 1; i < se.pts.length; i++){
+      if (se.pts[i].m - se.pts[i - 1].m > 75) flush();
+      seg.push(se.pts[i]);
+    }
+    flush();
+    se.pts.forEach(function(p){
+      svg += '<circle cx="' + X(p.m).toFixed(1) + '" cy="' + Y(p.v).toFixed(1) + '" r="2.5" style="fill:' + col + '"/>';
+    });
+    var lp = se.pts[se.pts.length - 1];
+    endLabels.push({ col: col, x: X(lp.m), y: Y(lp.v), txt: se.store + " " + rtMoney0(lp.v) });
+  });
+  endLabels.sort(function(a, b){ return a.y - b.y; });
+  for (var j = 1; j < endLabels.length; j++)
+    if (endLabels[j].y < endLabels[j - 1].y + 14) endLabels[j].y = endLabels[j - 1].y + 14;
+  if (endLabels.length){
+    var overflow = endLabels[endLabels.length - 1].y - (PT + PH);
+    if (overflow > 0) endLabels.forEach(function(l){ l.y -= overflow; });
+  }
+  endLabels.forEach(function(l){
+    svg += '<text x="' + (l.x + 8).toFixed(1) + '" y="' + (l.y + 4).toFixed(1) + '" font-size="12" font-weight="bold" style="fill:' + l.col + '">' + l.txt + '</text>';
+  });
+  return legend + '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" role="img" aria-label="今日營業額走勢">' + svg + '</svg>';
 }
 function renderTodayPanel(){
   var stores = ["一店", "二店", "三店"].filter(function(s){ return !storeFilter || s === storeFilter; });
   $("today-cmp").innerHTML = stores.map(rtCmpRowHtml).join("");
-  $("today-trend").innerHTML = stores.map(rtTrendHtml).join("");
+  $("today-trend").innerHTML = rtTrendChartHtml(stores);
 }
 function render(){
   renderPettyStrip();
