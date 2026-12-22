@@ -477,6 +477,12 @@
         <div id="guide-body"></div>
       </div>
 
+      <div class="card" id="coinbal-card">
+        <h2><span data-i18n="coinBalTitle">🪙 小費零錢餘額</span><span class="en">Tips Coin Balance</span></h2>
+        <div class="hint" data-i18n="coinBalNote">這是店裡留著的小費零錢餘額（自 2026-12-13 週起累計）。每週分裝小費時會先用這裡的零錢，不夠的再用新領回的整捲；分裝後剩下的零錢會更新到這個餘額。</div>
+        <div id="coinbal-body"></div>
+      </div>
+
       </div>
 
       <div class="htab-panel" id="atab-panel-hr" role="tabpanel" hidden>
@@ -615,6 +621,7 @@ var allTipsWeight = [];
 var allTipsDiff = [];
 var allTipsDist = [];
 var allBillGuide = [];
+var allCoinBal = [];
 var allDrinkTickets = [];
 var allDrinkRoster = [];
 var drinkPeriodSel = "";
@@ -715,7 +722,7 @@ var I18N = {
   thCo5:{zh:"公司 5%",en:"Company 5%"},
   thStaff85:{zh:"員工 85%",en:"Staff 85%"},
   thToManager:{zh:"領出給店長（淨額）",en:"To Manager (net)"},
-  empTitle:{zh:"👥 員工時數對照",en:"👥 Employee Hours"}, distTitle:{zh:"💰 小費分配表",en:"💰 Tips Distribution"}, distHint:{zh:"已定案週次 · 金額與紙本簽收表一致",en:"Finalized weeks · Amounts match the printed sign-off sheet"}, distEmpty:{zh:"尚無已定案的小費週次",en:"No finalized tips weeks yet"}, distThAmt:{zh:"Total ($)",en:"Total ($)"}, guideTitle:{zh:"🧧 小費分裝",en:"🧧 Tips Packing"}, guideHint:{zh:"已定案週次 · 面額清單＋逐人信封拆法，金額與簽收表一致",en:"Finalized weeks · Cash mix + per-envelope breakdown; amounts match the sign-off sheet"}, guideEmpty:{zh:"尚無已定案的分裝週次",en:"No finalized packing weeks yet"}, guideMixTitle:{zh:"一、面額清單（這週的現金組合）",en:"1 · Cash mix for this week"}, guideThDenom:{zh:"面額",en:"Denomination"}, guideThCnt:{zh:"數量",en:"Count"}, guideThSub:{zh:"小計",en:"Subtotal"}, guideRollWord:{zh:" 硬幣捲",en:" coin roll"}, guideRollUnit:{zh:"每捲 {v} · {n} 枚",en:"{v} per roll · {n} coins"}, guideTotal:{zh:"清單總額",en:"List total"}, guideTargetLine:{zh:"給店長金額 {target} · 清單總額 {total}",en:"For the manager {target} · List total {total}"}, guideTargetLineInv:{zh:"給店長金額 {target} · 清單總額 {total} · 店裡現有零錢 {inv}（已含在給店長金額內）",en:"For the manager {target} · List total {total} · Coins already on hand {inv} (included in the manager amount)"}, guideDiffZero:{zh:" · 清單總額與給店長金額一致",en:" · the list total matches the amount for the manager"}, guideDiffUnder:{zh:" · 清單少 {d}（鈔票以 $5 為單位湊整，差額不到 $5，不用追）",en:" · the list is {d} under (bills are prepared in $5 steps; the difference is under $5 — no need to chase it)"}, guideEnvTitle:{zh:"二、逐人信封指南",en:"2 · Envelope guide"}, guideThAmt:{zh:"金額",en:"Amount"}, guideThBrk:{zh:"拆法（鈔票／硬幣）",en:"Breakdown (bills / coins)"}, guideEnvTotal:{zh:"信封合計",en:"Envelope total"}, guideLeftTitle:{zh:"三、餘幣",en:"3 · Leftover coins"}, guideLeftNone:{zh:"本週硬幣剛好用完，沒有餘幣。",en:"No leftover coins this week."}, guideLeftTail:{zh:"；合計 {total}，請點算確認",en:"; {total} in total — please count and confirm"}, guideStepsTitle:{zh:"四、操作說明",en:"4 · How to pack"}, guideStep1:{zh:"收到這週的現金時，先照「面額清單」點一次：鈔票張數、硬幣捲數對得上，再開始分裝。",en:"When you receive this week's cash, check it against the cash mix first — bill counts and coin rolls — then start packing."}, guideStep2:{zh:"照「逐人信封指南」逐人分裝：一個人一個信封，信封上寫名字和金額，照拆法放鈔票和硬幣。",en:"Pack one envelope per person following the envelope guide: write the name and amount on each envelope, and put in the bills and coins shown."}, guideStep3:{zh:"硬幣照面額清單以整捲準備，加上店裡現有的零錢，剛好夠分裝完全部信封，不會多、也不會少。",en:"Coins are prepared in whole rolls as listed, together with the coins already on hand at the store — exactly enough for every envelope, no more and no less."}, guideStep4:{zh:"分裝完核對一次：全部信封金額加總要等於「信封合計」，和簽收表一致；員工領錢時請他在簽收表上簽名。",en:"When done, check that all envelope amounts add up to the envelope total, which matches the sign-off sheet; staff sign the sign-off sheet when they pick up their envelope."},
+  empTitle:{zh:"👥 員工時數對照",en:"👥 Employee Hours"}, distTitle:{zh:"💰 小費分配表",en:"💰 Tips Distribution"}, distHint:{zh:"已定案週次 · 金額與紙本簽收表一致",en:"Finalized weeks · Amounts match the printed sign-off sheet"}, distEmpty:{zh:"尚無已定案的小費週次",en:"No finalized tips weeks yet"}, distThAmt:{zh:"Total ($)",en:"Total ($)"}, guideTitle:{zh:"🧧 小費分裝",en:"🧧 Tips Packing"}, guideHint:{zh:"已定案週次 · 面額清單＋逐人信封拆法，金額與簽收表一致",en:"Finalized weeks · Cash mix + per-envelope breakdown; amounts match the sign-off sheet"}, guideEmpty:{zh:"尚無已定案的分裝週次",en:"No finalized packing weeks yet"}, guideMixTitle:{zh:"一、面額清單（這週的現金組合）",en:"1 · Cash mix for this week"}, guideThDenom:{zh:"面額",en:"Denomination"}, guideThCnt:{zh:"數量",en:"Count"}, guideThSub:{zh:"小計",en:"Subtotal"}, guideRollWord:{zh:" 硬幣捲",en:" coin roll"}, guideRollUnit:{zh:"每捲 {v} · {n} 枚",en:"{v} per roll · {n} coins"}, guideTotal:{zh:"清單總額",en:"List total"}, guideTargetLine:{zh:"給店長金額 {target} · 清單總額 {total}",en:"For the manager {target} · List total {total}"}, guideTargetLineInv:{zh:"給店長金額 {target} · 清單總額 {total} · 店裡現有零錢 {inv}（已含在給店長金額內）",en:"For the manager {target} · List total {total} · Coins already on hand {inv} (included in the manager amount)"}, guideDiffZero:{zh:" · 清單總額與給店長金額一致",en:" · the list total matches the amount for the manager"}, guideDiffUnder:{zh:" · 清單少 {d}（鈔票以 $5 為單位湊整，差額不到 $5，不用追）",en:" · the list is {d} under (bills are prepared in $5 steps; the difference is under $5 — no need to chase it)"}, guideEnvTitle:{zh:"二、逐人信封指南",en:"2 · Envelope guide"}, guideThAmt:{zh:"金額",en:"Amount"}, guideThBrk:{zh:"拆法（鈔票／硬幣）",en:"Breakdown (bills / coins)"}, guideEnvTotal:{zh:"信封合計",en:"Envelope total"}, guideLeftTitle:{zh:"三、餘幣",en:"3 · Leftover coins"}, guideLeftNone:{zh:"本週硬幣剛好用完，沒有餘幣。",en:"No leftover coins this week."}, guideLeftTail:{zh:"；合計 {total}，請點算確認",en:"; {total} in total — please count and confirm"}, guideStepsTitle:{zh:"四、操作說明",en:"4 · How to pack"}, guideStep1:{zh:"收到這週的現金時，先照「面額清單」點一次：鈔票張數、硬幣捲數對得上，再開始分裝。",en:"When you receive this week's cash, check it against the cash mix first — bill counts and coin rolls — then start packing."}, guideStep2:{zh:"照「逐人信封指南」逐人分裝：一個人一個信封，信封上寫名字和金額，照拆法放鈔票和硬幣。",en:"Pack one envelope per person following the envelope guide: write the name and amount on each envelope, and put in the bills and coins shown."}, guideStep3:{zh:"硬幣照面額清單以整捲準備，加上店裡現有的零錢，剛好夠分裝完全部信封，不會多、也不會少。",en:"Coins are prepared in whole rolls as listed, together with the coins already on hand at the store — exactly enough for every envelope, no more and no less."}, guideStep4:{zh:"分裝完核對一次：全部信封金額加總要等於「信封合計」，和簽收表一致；員工領錢時請他在簽收表上簽名。",en:"When done, check that all envelope amounts add up to the envelope total, which matches the sign-off sheet; staff sign the sign-off sheet when they pick up their envelope."}, coinBalTitle:{zh:"🪙 小費零錢餘額",en:"🪙 Tips Coin Balance"}, coinBalNote:{zh:"這是店裡留著的小費零錢餘額（自 2026-12-13 週起累計）。每週分裝小費時會先用這裡的零錢，不夠的再用新領回的整捲；分裝後剩下的零錢會更新到這個餘額。",en:"This is the balance of tips coins kept at the store (accumulating since the week of Dec 13, 2026). When packing tips each week, these coins are used first; any shortfall is covered by newly picked-up coin rolls, and coins left over after packing are added back to this balance."}, coinBalEmpty:{zh:"尚無零錢餘額紀錄",en:"No coin balance recorded yet"}, coinBalUpdated:{zh:"更新至 {week} 週",en:"Updated through the week of {week}"},
   empWeekLbl:{zh:"週別",en:"Week"},
   empHint:{zh:"時數來自打卡紀錄（Homebase／7shifts），與小費結算同一份資料，供核對小費時數。「—」表示當日無計入工時。",en:"Hours come from time-clock records (Homebase / 7shifts) — the same data used for tip settlement. \"—\" means no counted hours that day."},
   thEmpName:{zh:"員工",en:"Employee"},
@@ -1767,6 +1774,7 @@ function loadAdmin(){
         allTipsDiff = j.tipsdiff ? j.tipsdiff : [];
         allTipsDist = j.tipsdist ? j.tipsdist : [];
         allBillGuide = j.billguide ? j.billguide : [];
+        allCoinBal = j.coinbalance ? j.coinbalance : [];
         allDrinkTickets = j.drinktickets ? j.drinktickets : [];
         allDrinkRoster = j.drinkroster ? j.drinkroster : [];
         allFood = j.food ? j.food : [];
@@ -1776,15 +1784,15 @@ function loadAdmin(){
         renderAdmin();
         $("admin-note").textContent = t("adminSrcCloud", { store: storeName(cfg.store), n: allRecords.filter(ownStore).length });
       } else {
-        allRecords = loadLocal(); allOpenings = (j && j.openings) ? j.openings : loadOpenings(); allLabor = []; allFood = []; allEmpHours = []; allTipsDiff = []; allTipsDist = []; allBillGuide = []; allDrinkTickets = []; allDrinkRoster = []; allRtLabor = []; allRtHourly = null; renderAdmin();
+        allRecords = loadLocal(); allOpenings = (j && j.openings) ? j.openings : loadOpenings(); allLabor = []; allFood = []; allEmpHours = []; allTipsDiff = []; allTipsDist = []; allBillGuide = []; allCoinBal = []; allDrinkTickets = []; allDrinkRoster = []; allRtLabor = []; allRtHourly = null; renderAdmin();
         $("admin-note").textContent = t("adminPinMismatch");
       }
     }).catch(function(){
-      allRecords = loadLocal(); allOpenings = loadOpenings(); allLabor = []; allFood = []; allEmpHours = []; allTipsDiff = []; allTipsDist = []; allBillGuide = []; allDrinkTickets = []; allDrinkRoster = []; allRtLabor = []; allRtHourly = null; renderAdmin();
+      allRecords = loadLocal(); allOpenings = loadOpenings(); allLabor = []; allFood = []; allEmpHours = []; allTipsDiff = []; allTipsDist = []; allBillGuide = []; allCoinBal = []; allDrinkTickets = []; allDrinkRoster = []; allRtLabor = []; allRtHourly = null; renderAdmin();
       $("admin-note").textContent = t("adminSrcLocalFail", { n: allRecords.length });
     });
   } else {
-    allRecords = loadLocal(); allOpenings = loadOpenings(); allLabor = []; allFood = []; allEmpHours = []; allTipsDiff = []; allTipsDist = []; allBillGuide = []; allDrinkTickets = []; allDrinkRoster = []; allRtLabor = []; allRtHourly = null; renderAdmin();
+    allRecords = loadLocal(); allOpenings = loadOpenings(); allLabor = []; allFood = []; allEmpHours = []; allTipsDiff = []; allTipsDist = []; allBillGuide = []; allCoinBal = []; allDrinkTickets = []; allDrinkRoster = []; allRtLabor = []; allRtHourly = null; renderAdmin();
     $("admin-note").textContent = t("adminSrcLocal", { n: allRecords.length });
     return Promise.resolve();
   }
@@ -2089,6 +2097,7 @@ function renderAdmin(){
   renderPetty();
   renderTipsDist();
   renderBillGuide();
+  renderCoinBal();
   ["tbl-days","tbl-weeks"].forEach(function(id){ var tb = $(id); if (tb && tb.classList) tb.classList.toggle("no-ck", cfg.store !== "二店"); });
   var rows = allRecords.filter(inRange).filter(ownStore).slice().sort(function(a,b){ return a.date<b.date?-1:1; });
   var lrows = (allLabor || []).filter(ownStore).filter(inRange);
@@ -2501,6 +2510,32 @@ function renderBillGuide(){
   }
   h += '<h3 style="margin:14px 0 4px">' + t("guideStepsTitle") + "</h3>";
   h += '<div style="line-height:1.55"><div>1. ' + t("guideStep1") + "</div><div>2. " + t("guideStep2") + "</div><div>3. " + t("guideStep3") + "</div><div>4. " + t("guideStep4") + "</div></div>";
+  body.innerHTML = h;
+}
+/* ---------- 小費零錢餘額（後端 v3.35）：只讀顯示各店留店裡的零錢餘額，
+   資料來自 GET payload.coinbalance（中央庫「小費零錢餘額」）；店長只收到
+   自己店一列，管理者收到三店。本頁不做任何計算，餘額由每週結算更新。 ---------- */
+function renderCoinBal(){
+  var body = $("coinbal-body"); if (!body) return;
+  var data = allCoinBal || [];
+  if (!data.length){ body.innerHTML = '<p class="muted">' + t("coinBalEmpty") + "</p>"; return; }
+  var order = { "一店": 1, "二店": 2, "三店": 3 };
+  var rows = data.slice().sort(function(a, b){ return (order[a.store] || 9) - (order[b.store] || 9); });
+  var multi = rows.length > 1;
+  var h = "";
+  rows.forEach(function(r){
+    if (multi) h += '<h3 style="margin:12px 0 2px">' + escHtml(storeName(r.store)) + "</h3>";
+    h += '<div style="font-size:28px;font-weight:800;line-height:1.2;margin:2px 0 6px">' + money(r.total) + "</div>";
+    var den = r.denoms || [];
+    if (den.length){
+      h += '<div class="scrollx"><table class="dt"><tr><th>' + t("guideThDenom") + "</th><th>" + t("guideThCnt") + "</th><th>" + t("guideThSub") + "</th></tr>";
+      den.forEach(function(d){
+        h += "<tr><td>" + escHtml(d.label) + "</td><td>× " + (parseInt(d.count, 10) || 0) + "</td><td>" + money(d.amount) + "</td></tr>";
+      });
+      h += "</table></div>";
+    }
+    if (r.weekStart) h += '<div class="hint">' + t("coinBalUpdated", { week: r.weekStart + " ～ " + isoAddDays(r.weekStart, 6).slice(5) }) + "</div>";
+  });
   body.innerHTML = h;
 }
 /* ---------- 飲料卷獎金（三店共用；店長後台輸入＋期間彙總） ---------- */
