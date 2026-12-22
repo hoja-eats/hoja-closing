@@ -201,6 +201,8 @@
   .htab-bar{position:sticky; top:var(--hdrh,0px); z-index:15; display:flex; gap:8px; background:var(--bg); padding:10px 0 8px; margin-top:4px;}
   .htab-bar button{flex:1; padding:11px 0; border-radius:10px; border:1.5px solid var(--line); background:#fff; font-size:15px; font-weight:700; cursor:pointer; color:var(--ink);}
   .htab-bar button.on{background:var(--orange); border-color:var(--orange); color:#fff;}
+  .htab-bar button.tips{border-color:var(--green); color:#177245; background:#eefaf3;}
+  .htab-bar button.tips.on{background:var(--green); border-color:var(--green); color:#fff;}
   .htab-panel[hidden]{display:none;}
   .htab-panel.on{animation:htabfade .35s ease;}
   @keyframes htabfade{from{opacity:0} to{opacity:1}}
@@ -516,7 +518,8 @@
 
       <div class="htab-bar" id="atab-bar" role="tablist">
         <button id="atab-sales" class="on" role="tab" aria-selected="true" onclick="showAdminTab('sales')">📈 營業</button>
-        <button id="atab-cash" role="tab" aria-selected="false" onclick="showAdminTab('cash')">💰 現金・小費</button>
+        <button id="atab-tips" class="tips" role="tab" aria-selected="false" onclick="showAdminTab('tips')">🧧 小費發放</button>
+        <button id="atab-cash" role="tab" aria-selected="false" onclick="showAdminTab('cash')">💰 現金</button>
         <button id="atab-hr" role="tab" aria-selected="false" onclick="showAdminTab('hr')">👥 人事</button>
         <button id="atab-export" role="tab" aria-selected="false" onclick="showAdminTab('export')">⬇️ 匯出</button>
       </div>
@@ -546,7 +549,10 @@
         <div class="hint" data-i18n="depHint">「袋中現金」＝當週每日 Envelope 合計；「應存入銀行」＝袋中現金 − 現金小費（現金小費留在店裡直接發放，不存入銀行）。金額已四捨五入至最近的 $0.05（配合現金面額），與實際存入金額一致。「領出給店長」＝總公司從戶頭領出交給店長的淨額＝刷卡小費的 95%（領出總額＝刷卡小費＋現金小費的 5%，抽出公司 5%＝小費合計的 5% 後，餘額交給店長；現金小費留在店裡，由店長用其中 95% 發放）。</div>
       </div>
 
-      <div class="card" id="dist-card">
+            </div>
+
+      <div class="htab-panel" id="atab-panel-tips" role="tabpanel" hidden>
+<div class="card" id="dist-card">
         <h2><span data-i18n="distTitle">💰 小費分配表</span><span class="en">Tips Distribution</span></h2>
         <div class="hint" data-i18n="distHint">已定案週次 · 金額與紙本簽收表一致</div>
         <label class="lbl" data-i18n="pettyStore" id="dist-store-lbl" style="display:none">店別</label>
@@ -2977,7 +2983,7 @@ if (!configured){
   }
   window.addEventListener("resize", setHdrH);
   setHdrH();
-  var ATABS = ["sales", "cash", "hr", "export"];
+  var ATABS = ["sales", "tips", "cash", "hr", "export"];
   window.showAdminTab = function(name){
     ATABS.forEach(function(x){
       var b = $("atab-" + x), p = $("atab-panel-" + x);

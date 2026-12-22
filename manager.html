@@ -201,6 +201,8 @@
   .htab-bar{position:sticky; top:var(--hdrh,0px); z-index:15; display:flex; gap:8px; background:var(--bg); padding:10px 0 8px; margin-top:4px;}
   .htab-bar button{flex:1; padding:11px 0; border-radius:10px; border:1.5px solid var(--line); background:#fff; font-size:15px; font-weight:700; cursor:pointer; color:var(--ink);}
   .htab-bar button.on{background:var(--orange); border-color:var(--orange); color:#fff;}
+  .htab-bar button.tips{border-color:var(--green); color:#177245; background:#eefaf3;}
+  .htab-bar button.tips.on{background:var(--green); border-color:var(--green); color:#fff;}
   .htab-panel[hidden]{display:none;}
   .htab-panel.on{animation:htabfade .35s ease;}
   @keyframes htabfade{from{opacity:0} to{opacity:1}}
@@ -319,6 +321,14 @@
       <button id="tab-form" onclick="location.href='index.html'">✏️ 結帳輸入</button>
       <button id="tab-setup" onclick="showView('setup')" data-i18n="tabSetup">⚙️ 設定</button>
     </div>
+    <div id="who-bar" style="display:none; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,.35); color:#fff">
+        <span id="who-badge" style="font-weight:700"></span>
+        <span style="display:flex; gap:6px; align-items:center; flex-wrap:wrap">
+          <input type="password" id="cp-new" inputmode="numeric" placeholder="新密碼" style="width:104px; text-align:center; padding:7px; background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.45); border-radius:8px; color:#fff">
+          <button onclick="managerChangePin()" style="padding:8px 12px; background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.45); border-radius:8px; color:#fff; cursor:pointer">更改密碼</button>
+          <button onclick="managerLogout()" style="padding:8px 12px; background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.45); border-radius:8px; color:#fff; cursor:pointer">登出</button>
+        </span>
+      </div>
   </header>
 
   <!-- ============ 開店點算 ============ -->
@@ -499,14 +509,6 @@
     </div>
 
     <div id="admin-main" style="display:none">
-      <div class="card" id="who-bar" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; padding:10px 14px">
-        <span id="who-badge" style="font-weight:700"></span>
-        <span style="display:flex; gap:6px; align-items:center; flex-wrap:wrap">
-          <input type="password" id="cp-new" inputmode="numeric" placeholder="新密碼" style="width:104px; text-align:center; padding:7px">
-          <button onclick="managerChangePin()" style="padding:8px 12px">更改密碼</button>
-          <button onclick="managerLogout()" style="padding:8px 12px">登出</button>
-        </span>
-      </div>
       <div class="seg">
         <button id="rng-t" onclick="setRange('t')" data-i18n="rngToday">今日</button>
         <button id="rng-y" onclick="setRange('y')" data-i18n="rngYesterday">昨日</button>
@@ -526,7 +528,8 @@
 
       <div class="htab-bar" id="atab-bar" role="tablist">
         <button id="atab-sales" class="on" role="tab" aria-selected="true" onclick="showAdminTab('sales')">📈 營業</button>
-        <button id="atab-cash" role="tab" aria-selected="false" onclick="showAdminTab('cash')">💰 現金・小費</button>
+        <button id="atab-tips" class="tips" role="tab" aria-selected="false" onclick="showAdminTab('tips')">🧧 小費發放</button>
+        <button id="atab-cash" role="tab" aria-selected="false" onclick="showAdminTab('cash')">💰 現金</button>
         <button id="atab-hr" role="tab" aria-selected="false" onclick="showAdminTab('hr')">👥 人事</button>
         <button id="atab-export" role="tab" aria-selected="false" onclick="showAdminTab('export')">⬇️ 匯出</button>
       </div>
@@ -556,7 +559,10 @@
         <div class="hint" data-i18n="depHint">「袋中現金」＝當週每日 Envelope 合計；「應存入銀行」＝袋中現金 − 現金小費（現金小費留在店裡直接發放，不存入銀行）。金額已四捨五入至最近的 $0.05（配合現金面額），與實際存入金額一致。「領出給店長」＝總公司從戶頭領出交給店長的淨額＝刷卡小費的 95%（領出總額＝刷卡小費＋現金小費的 5%，抽出公司 5%＝小費合計的 5% 後，餘額交給店長；現金小費留在店裡，由店長用其中 95% 發放）。</div>
       </div>
 
-      <div class="card" id="dist-card">
+            </div>
+
+      <div class="htab-panel" id="atab-panel-tips" role="tabpanel" hidden>
+<div class="card" id="dist-card">
         <h2><span data-i18n="distTitle">💰 小費分配表</span><span class="en">Tips Distribution</span></h2>
         <div class="hint" data-i18n="distHint">已定案週次 · 金額與紙本簽收表一致</div>
         <label class="lbl" data-i18n="pettyStore" id="dist-store-lbl" style="display:none">店別</label>
@@ -1725,7 +1731,7 @@ function tryPin(){
         cfg.pin = pin;
         if (j.who.store && j.who.store !== cfg.store){ cfg.store = j.who.store; }
         saveCfg();
-        adminOK = true; $("pin-card").style.display = "none"; $("admin-main").style.display = "block";
+        adminOK = true; $("pin-card").style.display = "none"; $("admin-main").style.display = "block"; $("who-bar").style.display = "flex"; try{ window.dispatchEvent(new Event("resize")); }catch(e){}
         $("who-badge").textContent = "👤 " + (j.who.name || "管理者") + (j.who.store ? "（" + j.who.store + (j.who.role ? " · " + j.who.role : "") + "）" : "");
         $("store-label").textContent = cfg.store;
         $("pin-input").value = "";
@@ -1739,7 +1745,7 @@ function tryPin(){
 }
 function managerLogout(){
   SESSION_WHO = null; adminOK = false;
-  $("admin-main").style.display = "none"; $("pin-card").style.display = "block";
+  $("admin-main").style.display = "none"; $("pin-card").style.display = "block"; $("who-bar").style.display = "none"; try{ window.dispatchEvent(new Event("resize")); }catch(e){}
   $("pin-input").value = "";
 }
 function managerChangePin(){
@@ -3022,7 +3028,7 @@ if (!configured){
   }
   window.addEventListener("resize", setHdrH);
   setHdrH();
-  var ATABS = ["sales", "cash", "hr", "export"];
+  var ATABS = ["sales", "tips", "cash", "hr", "export"];
   window.showAdminTab = function(name){
     ATABS.forEach(function(x){
       var b = $("atab-" + x), p = $("atab-panel-" + x);
