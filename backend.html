@@ -314,7 +314,7 @@
   #admin-main .card h2, #view-setup .card h2{font-size:14.5px; margin:0 0 3px;}
   #admin-main .hint, #view-setup .hint{margin:2px 0 6px;}
   #admin-main label.lbl, #view-setup label.lbl{margin:7px 0 3px;}
-  header.top #who-bar{padding:7px 10px !important;}
+  header.top #who-bar{padding:0 !important;}
   #admin-main .seg{gap:6px; margin-top:8px;}
   #admin-main .seg button{padding:8px 0; font-size:14px;}
   #admin-main .htab-bar{gap:6px; padding:7px 0 6px; margin-top:2px;}
@@ -376,17 +376,17 @@
     <div class="tabs">
       <button id="tab-admin" class="on" onclick="showView('admin')" data-i18n="tabAdmin">📊 後台分析</button>
       <button id="tab-setup" onclick="showView('setup')" data-i18n="tabSetup">⚙️ 設定</button>
-    </div>
-    <div id="who-bar" style="display:none; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,.35); color:#fff">
-        <span id="who-badge" style="font-weight:700"></span>
+    <span id="who-bar" style="display:none; align-items:center; gap:6px; flex:none; margin-left:auto; color:#fff">
+        <span id="who-badge" style="font-weight:700; font-size:13.5px; white-space:nowrap"></span>
         <span style="display:flex; gap:6px; align-items:center; flex-wrap:wrap">
           <span id="cp-zone" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap">
-          <input type="password" id="cp-new" inputmode="numeric" placeholder="新密碼" style="width:104px; text-align:center; padding:7px; background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.45); border-radius:8px; color:#fff">
-          <button onclick="managerChangePin()" style="padding:8px 12px; background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.45); border-radius:8px; color:#fff; cursor:pointer">更改密碼</button>
+          <input type="password" id="cp-new" inputmode="numeric" placeholder="新密碼" style="width:96px; text-align:center; padding:6px; background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.45); border-radius:8px; color:#fff; font-size:13px">
+          <button onclick="managerChangePin()" style="padding:6px 10px; font-size:13px; background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.45); border-radius:8px; color:#fff; cursor:pointer">更改密碼</button>
           </span>
-          <button onclick="managerLogout()" style="padding:8px 12px; background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.45); border-radius:8px; color:#fff; cursor:pointer">登出</button>
+          <button onclick="managerLogout()" style="padding:6px 10px; font-size:13px; background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.45); border-radius:8px; color:#fff; cursor:pointer">登出</button>
         </span>
-      </div>
+      </span>
+    </div>
   </header>
 
 
