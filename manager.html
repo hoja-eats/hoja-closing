@@ -601,6 +601,12 @@
         <div id="signprog-body"></div>
       </div>
 
+      <div class="card" id="signoff-card">
+        <h2><span data-i18n="signoffCardTitle">📄 小費簽收表</span><span class="en">Tips Sign-off Sheet</span></h2>
+        <div class="hint" data-i18n="signoffHint">這週的正式簽收表，金額與定案結果一致。點開可查閱或列印。</div>
+        <div id="signoff-body"></div>
+      </div>
+
       </div>
 
       <div class="htab-panel" id="atab-panel-hr" role="tabpanel" hidden>
@@ -841,7 +847,7 @@ var I18N = {
   thCo5:{zh:"公司 5%",en:"Company 5%"},
   thStaff85:{zh:"員工 85%",en:"Staff 85%"},
   thToManager:{zh:"領出給店長（淨額）",en:"To Manager (net)"},
-  empTitle:{zh:"👥 員工時數對照",en:"👥 Employee Hours"}, distTitle:{zh:"💰 小費分配表",en:"💰 Tips Distribution"}, distHint:{zh:"已定案週次 · 金額與紙本簽收表一致",en:"Finalized weeks · Amounts match the printed sign-off sheet"}, distEmpty:{zh:"尚無已定案的小費週次",en:"No finalized tips weeks yet"}, distThAmt:{zh:"Total ($)",en:"Total ($)"}, guideTitle:{zh:"🧧 小費分裝",en:"🧧 Tips Packing"}, guideHint:{zh:"已定案週次 · 面額清單＋逐人信封拆法，金額與簽收表一致",en:"Finalized weeks · Cash mix + per-envelope breakdown; amounts match the sign-off sheet"}, guideEmpty:{zh:"尚無已定案的分裝週次",en:"No finalized packing weeks yet"}, guideMixTitle:{zh:"一、面額清單（這週的現金組合）",en:"1 · Cash mix for this week"}, guideThDenom:{zh:"面額",en:"Denomination"}, guideThCnt:{zh:"數量",en:"Count"}, guideThSub:{zh:"小計",en:"Subtotal"}, guideRollWord:{zh:" 硬幣捲",en:" coin roll"}, guideRollUnit:{zh:"每捲 {v} · {n} 枚",en:"{v} per roll · {n} coins"}, guideTotal:{zh:"清單總額",en:"List total"}, guideTargetLine:{zh:"給店長金額 {target} · 清單總額 {total}",en:"For the manager {target} · List total {total}"}, guideTargetLineInv:{zh:"給店長金額 {target} · 清單總額 {total} · 店裡現有零錢 {inv}（已含在給店長金額內）",en:"For the manager {target} · List total {total} · Coins already on hand {inv} (included in the manager amount)"}, guideDiffZero:{zh:" · 清單總額與給店長金額一致",en:" · the list total matches the amount for the manager"}, guideDiffUnder:{zh:" · 清單少 {d}（鈔票以 $5 為單位湊整，差額不到 $5，不用追）",en:" · the list is {d} under (bills are prepared in $5 steps; the difference is under $5 — no need to chase it)"}, guideEnvTitle:{zh:"二、逐人信封指南",en:"2 · Envelope guide"}, guideThAmt:{zh:"金額",en:"Amount"}, guideThBrk:{zh:"拆法（鈔票／硬幣）",en:"Breakdown (bills / coins)"}, guideEnvTotal:{zh:"信封合計",en:"Envelope total"}, guideLeftTitle:{zh:"三、餘幣",en:"3 · Leftover coins"}, guideLeftNone:{zh:"本週硬幣剛好用完，沒有餘幣。",en:"No leftover coins this week."}, guideLeftTail:{zh:"；合計 {total}，請點算確認",en:"; {total} in total — please count and confirm"}, guideStepsTitle:{zh:"四、操作說明",en:"4 · How to pack"}, guideStep1:{zh:"收到這週的現金時，先照「面額清單」點一次：鈔票張數、硬幣捲數對得上，再開始分裝。",en:"When you receive this week's cash, check it against the cash mix first — bill counts and coin rolls — then start packing."}, guideStep2:{zh:"照「逐人信封指南」逐人分裝：一個人一個信封，信封上寫名字和金額，照拆法放鈔票和硬幣。",en:"Pack one envelope per person following the envelope guide: write the name and amount on each envelope, and put in the bills and coins shown."}, guideStep3:{zh:"硬幣照面額清單以整捲準備，加上店裡現有的零錢，剛好夠分裝完全部信封，不會多、也不會少。",en:"Coins are prepared in whole rolls as listed, together with the coins already on hand at the store — exactly enough for every envelope, no more and no less."}, guideStep4:{zh:"分裝完核對一次：全部信封金額加總要等於「信封合計」，和簽收表一致；員工領錢時請他在簽收表上簽名。",en:"When done, check that all envelope amounts add up to the envelope total, which matches the sign-off sheet; staff sign the sign-off sheet when they pick up their envelope."}, coinBalTitle:{zh:"🪙 小費零錢餘額",en:"🪙 Tips Coin Balance"}, coinBalNote:{zh:"這是店裡留著的小費零錢餘額（自 2026-12-13 週起累計）。每週分裝小費時會先用這裡的零錢，不夠的再用新領回的整捲；分裝後剩下的零錢會更新到這個餘額。",en:"This is the balance of tips coins kept at the store (accumulating since the week of Dec 13, 2026). When packing tips each week, these coins are used first; any shortfall is covered by newly picked-up coin rolls, and coins left over after packing are added back to this balance."}, coinBalEmpty:{zh:"尚無零錢餘額紀錄",en:"No coin balance recorded yet"}, coinBalUpdated:{zh:"更新至 {week} 週",en:"Updated through the week of {week}"}, signCardTitle:{zh:"✍️ 小費簽收進度",en:"✍️ Tips Sign-off Progress"}, signCardHint:{zh:"員工在簽收頁確認自己的金額並簽名後，這裡會更新進度。簽錯了可以由管理者重置，讓員工重新簽名。",en:"Progress updates here after staff confirm their own amount and sign on the sign-off page. An admin can reset a signature so the staff member can sign again."}, signProgLine:{zh:"已簽 {done}／共 {total} 人",en:"Signed {done} of {total}"}, signUnsignedLbl:{zh:"尚未簽收",en:"Not signed yet"}, signSignedLbl:{zh:"已簽收",en:"Signed"}, signAllDone:{zh:"全部簽收完成 ✓",en:"Everyone has signed ✓"}, signEmpty:{zh:"尚無已定案的小費週次",en:"No finalized tips weeks yet"}, signResetBtn:{zh:"重置",en:"Reset"}, signResetConfirm:{zh:"確定要重置 {name} 的簽收紀錄嗎？重置後他可以重新簽名。",en:"Reset the sign-off record for {name}? They can sign again afterwards."}, signResetDone:{zh:"已重置 ✓",en:"Reset done ✓"}, signResetFail:{zh:"重置失敗，請重試",en:"Reset failed, please try again"},
+  empTitle:{zh:"👥 員工時數對照",en:"👥 Employee Hours"}, distTitle:{zh:"💰 小費分配表",en:"💰 Tips Distribution"}, distHint:{zh:"已定案週次 · 金額與紙本簽收表一致",en:"Finalized weeks · Amounts match the printed sign-off sheet"}, distEmpty:{zh:"尚無已定案的小費週次",en:"No finalized tips weeks yet"}, distThAmt:{zh:"Total ($)",en:"Total ($)"}, guideTitle:{zh:"🧧 小費分裝",en:"🧧 Tips Packing"}, guideHint:{zh:"已定案週次 · 面額清單＋逐人信封拆法，金額與簽收表一致",en:"Finalized weeks · Cash mix + per-envelope breakdown; amounts match the sign-off sheet"}, guideEmpty:{zh:"尚無已定案的分裝週次",en:"No finalized packing weeks yet"}, guideMixTitle:{zh:"一、面額清單（這週的現金組合）",en:"1 · Cash mix for this week"}, guideThDenom:{zh:"面額",en:"Denomination"}, guideThCnt:{zh:"數量",en:"Count"}, guideThSub:{zh:"小計",en:"Subtotal"}, guideRollWord:{zh:" 硬幣捲",en:" coin roll"}, guideRollUnit:{zh:"每捲 {v} · {n} 枚",en:"{v} per roll · {n} coins"}, guideTotal:{zh:"清單總額",en:"List total"}, guideTargetLine:{zh:"給店長金額 {target} · 清單總額 {total}",en:"For the manager {target} · List total {total}"}, guideTargetLineInv:{zh:"給店長金額 {target} · 清單總額 {total} · 店裡現有零錢 {inv}（已含在給店長金額內）",en:"For the manager {target} · List total {total} · Coins already on hand {inv} (included in the manager amount)"}, guideDiffZero:{zh:" · 清單總額與給店長金額一致",en:" · the list total matches the amount for the manager"}, guideDiffUnder:{zh:" · 清單少 {d}（鈔票以 $5 為單位湊整，差額不到 $5，不用追）",en:" · the list is {d} under (bills are prepared in $5 steps; the difference is under $5 — no need to chase it)"}, guideEnvTitle:{zh:"二、逐人信封指南",en:"2 · Envelope guide"}, guideThAmt:{zh:"金額",en:"Amount"}, guideThBrk:{zh:"拆法（鈔票／硬幣）",en:"Breakdown (bills / coins)"}, guideEnvTotal:{zh:"信封合計",en:"Envelope total"}, guideLeftTitle:{zh:"三、餘幣",en:"3 · Leftover coins"}, guideLeftNone:{zh:"本週硬幣剛好用完，沒有餘幣。",en:"No leftover coins this week."}, guideLeftTail:{zh:"；合計 {total}，請點算確認",en:"; {total} in total — please count and confirm"}, guideStepsTitle:{zh:"四、操作說明",en:"4 · How to pack"}, guideStep1:{zh:"收到這週的現金時，先照「面額清單」點一次：鈔票張數、硬幣捲數對得上，再開始分裝。",en:"When you receive this week's cash, check it against the cash mix first — bill counts and coin rolls — then start packing."}, guideStep2:{zh:"照「逐人信封指南」逐人分裝：一個人一個信封，信封上寫名字和金額，照拆法放鈔票和硬幣。",en:"Pack one envelope per person following the envelope guide: write the name and amount on each envelope, and put in the bills and coins shown."}, guideStep3:{zh:"硬幣照面額清單以整捲準備，加上店裡現有的零錢，剛好夠分裝完全部信封，不會多、也不會少。",en:"Coins are prepared in whole rolls as listed, together with the coins already on hand at the store — exactly enough for every envelope, no more and no less."}, guideStep4:{zh:"分裝完核對一次：全部信封金額加總要等於「信封合計」，和簽收表一致；員工領錢時請他在簽收表上簽名。",en:"When done, check that all envelope amounts add up to the envelope total, which matches the sign-off sheet; staff sign the sign-off sheet when they pick up their envelope."}, coinBalTitle:{zh:"🪙 小費零錢餘額",en:"🪙 Tips Coin Balance"}, coinBalNote:{zh:"這是店裡留著的小費零錢餘額（自 2026-12-13 週起累計）。每週分裝小費時會先用這裡的零錢，不夠的再用新領回的整捲；分裝後剩下的零錢會更新到這個餘額。",en:"This is the balance of tips coins kept at the store (accumulating since the week of Dec 13, 2026). When packing tips each week, these coins are used first; any shortfall is covered by newly picked-up coin rolls, and coins left over after packing are added back to this balance."}, coinBalEmpty:{zh:"尚無零錢餘額紀錄",en:"No coin balance recorded yet"}, coinBalUpdated:{zh:"更新至 {week} 週",en:"Updated through the week of {week}"}, signCardTitle:{zh:"✍️ 小費簽收進度",en:"✍️ Tips Sign-off Progress"}, signCardHint:{zh:"員工在簽收頁確認自己的金額並簽名後，這裡會更新進度。簽錯了可以由管理者重置，讓員工重新簽名。",en:"Progress updates here after staff confirm their own amount and sign on the sign-off page. An admin can reset a signature so the staff member can sign again."}, signProgLine:{zh:"已簽 {done}／共 {total} 人",en:"Signed {done} of {total}"}, signUnsignedLbl:{zh:"尚未簽收",en:"Not signed yet"}, signSignedLbl:{zh:"已簽收",en:"Signed"}, signAllDone:{zh:"全部簽收完成 ✓",en:"Everyone has signed ✓"}, signEmpty:{zh:"尚無已定案的小費週次",en:"No finalized tips weeks yet"}, signResetBtn:{zh:"重置",en:"Reset"}, signResetConfirm:{zh:"確定要重置 {name} 的簽收紀錄嗎？重置後他可以重新簽名。",en:"Reset the sign-off record for {name}? They can sign again afterwards."}, signResetDone:{zh:"已重置 ✓",en:"Reset done ✓"}, signResetFail:{zh:"重置失敗，請重試",en:"Reset failed, please try again"}, signoffCardTitle:{zh:"📄 小費簽收表",en:"📄 Tips Sign-off Sheet"}, signoffHint:{zh:"這週的正式簽收表，金額與定案結果一致。點開可查閱或列印。",en:"This week's finalized sign-off sheet; amounts match the finalized figures. Open it to view or print."}, signoffOpenBtn:{zh:"開啟簽收表 PDF",en:"Open sign-off sheet PDF"}, signoffNone:{zh:"本週簽收表尚未上傳",en:"This week's sign-off sheet is not uploaded yet"}, signoffEmpty:{zh:"尚無已定案的小費週次",en:"No finalized tips weeks yet"}, signoffLoading:{zh:"載入中…",en:"Loading…"}, signoffFail:{zh:"開啟失敗，請重試",en:"Could not open it, please try again"},
   empWeekLbl:{zh:"週別",en:"Week"},
   empHint:{zh:"時數來自打卡紀錄（Homebase／7shifts），與小費結算同一份資料，供核對小費時數。「—」表示當日無計入工時。",en:"Hours come from time-clock records (Homebase / 7shifts) — the same data used for tip settlement. \"—\" means no counted hours that day."},
   thEmpName:{zh:"員工",en:"Employee"},
@@ -2559,7 +2565,7 @@ function renderBillGuide(){
   var week = wsel ? wsel.value : "";
   var g = null;
   data.forEach(function(x){ if (x.store === st && x.weekStart === week) g = x; });
-  if (!g){ body.innerHTML = '<p class="muted">' + t("guideEmpty") + "</p>"; return; }
+  if (!g){ body.innerHTML = '<p class="muted">' + t("guideEmpty") + "</p>"; renderSignoffPdf(); return; }
   var mix = g.mix || {}, bills = mix.bills || [], rolls = mix.rolls || [];
   var h = '<h3 style="margin:10px 0 4px">' + t("guideMixTitle") + "</h3>";
   h += '<div class="scrollx"><table class="dt"><tr><th>' + t("guideThDenom") + "</th><th>" + t("guideThCnt") + "</th><th>" + t("guideThSub") + "</th></tr>";
@@ -2593,6 +2599,7 @@ function renderBillGuide(){
   h += '<h3 style="margin:14px 0 4px">' + t("guideStepsTitle") + "</h3>";
   h += '<div style="line-height:1.55"><div>1. ' + t("guideStep1") + "</div><div>2. " + t("guideStep2") + "</div><div>3. " + t("guideStep3") + "</div><div>4. " + t("guideStep4") + "</div></div>";
   body.innerHTML = h;
+  renderSignoffPdf();
 }
 /* ---------- 小費零錢餘額（後端 v3.35）：只讀顯示各店留店裡的零錢餘額，
    資料來自 GET payload.coinbalance（中央庫「小費零錢餘額」）；店長只收到
@@ -2707,6 +2714,54 @@ function resetTipSign(i){
     })
     .catch(function(){ toast(t("signResetFail")); });
 }
+/* ---------- 小費簽收表 PDF（後端 v3.37）：跟隨上方分裝卡的店別／週次
+   選擇；該店該週已上傳正式簽收表（billguide 列的 signoffAvailable）時
+   顯示開啟鈕＋檔名，點擊以登入身分向後端取 PDF 內容（base64）開新
+   分頁，全程不經任何公開連結；未上傳顯示「本週簽收表尚未上傳」。 ---------- */
+function renderSignoffPdf(){
+  var body = $("signoff-body"); if (!body) return;
+  var wsel = $("guide-week");
+  var week = wsel ? wsel.value : "";
+  var st = (typeof guideStore === "function") ? guideStore() : cfg.store;
+  var g = null;
+  (allBillGuide || []).forEach(function(x){ if (x.store === st && x.weekStart === week) g = x; });
+  if (!week || !g){ body.innerHTML = '<p class="muted">' + t("signoffEmpty") + "</p>"; return; }
+  if (g.signoffAvailable){
+    body.innerHTML = '<button class="btn" style="width:100%" onclick="openSignoffPdf(this)">' + t("signoffOpenBtn") + "</button>"
+      + (g.signoffFilename ? '<div class="hint" style="margin-top:6px">' + escHtml(g.signoffFilename) + "</div>" : "");
+  } else {
+    body.innerHTML = '<p class="muted">' + t("signoffNone") + "</p>";
+  }
+}
+
+function openSignoffPdf(btn){
+  var wsel = $("guide-week");
+  var week = wsel ? wsel.value : "";
+  var st = (typeof guideStore === "function") ? guideStore() : cfg.store;
+  if (!week){ toast(t("signoffFail")); return; }
+  var orig = btn ? btn.textContent : "";
+  if (btn){ btn.disabled = true; btn.textContent = t("signoffLoading"); }
+  var w = null;
+  try { w = window.open("", "_blank"); } catch (e) { w = null; }
+  function done(){ if (btn){ btn.disabled = false; btn.textContent = orig; } }
+  function fail(){ done(); try { if (w) w.close(); } catch (e) {} toast(t("signoffFail")); }
+  postRaw({ type: "getsignoffpdf", pin: cfg.pin, store: st, weekStart: week })
+    .then(function(j){
+      if (j && j.ok && j.pdfBase64){
+        try {
+          var bin = atob(j.pdfBase64);
+          var bytes = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          var blob = new Blob([bytes], { type: "application/pdf" });
+          var url = URL.createObjectURL(blob);
+          if (w) { w.location = url; } else { window.open(url, "_blank"); }
+          done();
+        } catch (e) { fail(); }
+      } else { fail(); }
+    })
+    .catch(function(){ fail(); });
+}
+
 /* ---------- 飲料卷獎金（三店共用；店長後台輸入＋期間彙總） ---------- */
 /* 各店費率（每張卷）：direct＝售卷人直領、pool＝撥進當天共享池的金額。
    一店：$5 直領＋$5 進池（池依當天班數分）；二店：$10 全歸售卷人、無池、不用填班數；
