@@ -30,8 +30,11 @@
   .flag.bad{color:var(--red); font-weight:700;}
   .flag.ok{color:var(--green); font-weight:700;}
   label.lbl{display:block; font-size:13.5px; color:var(--muted); margin:10px 0 4px;}
-  select,input[type="password"]{width:100%; padding:12px; font-size:16px; border:1.5px solid var(--line);
+  select,input[type="password"],input[type="search"]{width:100%; padding:12px; font-size:16px; border:1.5px solid var(--line);
     border-radius:10px; background:#fff; color:var(--ink);}
+  input[type="search"]{-webkit-appearance:none; appearance:none; border-radius:999px; padding:13px 16px;}
+  input[type="search"]:focus{border-color:var(--green); outline:3px solid rgba(37,187,116,.22); outline-offset:1px;}
+  .searchbar{position:sticky; top:8px; z-index:5; background:var(--card); padding:10px 0 8px; margin-top:4px;}
   .btn{display:block; width:100%; padding:14px; margin-top:14px; font-size:16.5px; font-weight:700;
     border:none; border-radius:12px; background:var(--orange); color:#fff; cursor:pointer;}
   .btn:disabled{opacity:.55;}
@@ -84,8 +87,11 @@
         <select id="sign-store" onchange="onStoreChange()"></select>
       </div>
       <label class="lbl" for="sign-week">週別 Week</label>
-      <select id="sign-week" onchange="renderSignList()"></select>
+      <select id="sign-week" onchange="onWeekChange()"></select>
       <div class="hint">點自己的名字，確認金額後簽名。清單上不顯示金額。</div>
+      <div class="searchbar">
+        <input type="search" id="sign-search" placeholder="搜尋名字…" aria-label="搜尋名字" autocomplete="off" oninput="renderSignList()">
+      </div>
       <div id="list-view"><div id="sign-list"></div></div>
       <div class="flag" id="list-flag"></div>
     </div>
@@ -204,6 +210,7 @@ function doLogout(){
   WHO = null; CUR = null; allTipsDist = []; allTipSign = [];
   cfg.pin = ""; saveCfg();
   closeDetail();
+  clearSignSearch();
   $("sign-list").innerHTML = "";
   $("who-badge").textContent = "";
   $("btn-logout").style.display = "none";
@@ -261,8 +268,11 @@ function buildWeekSelect(){
   if (prev && seen[prev]) sel.value = prev;
   else if (weeks.length) sel.value = weeks[0];
 }
-function onStoreChange(){ buildWeekSelect(); renderSignList(); }
+function clearSignSearch(){ var inp = $("sign-search"); if (inp) inp.value = ""; }
+function onStoreChange(){ clearSignSearch(); buildWeekSelect(); renderSignList(); }
+function onWeekChange(){ clearSignSearch(); renderSignList(); }
 function signWeek(){ var sel = $("sign-week"); return sel ? sel.value : ""; }
+function signSearchQuery(){ var inp = $("sign-search"); return inp ? String(inp.value || "").trim().toLowerCase() : ""; }
 
 /* 應簽名單：該店該週 tipsdist 定案列、金額 >0、三店排除兩位店長，姓名排序 */
 function signPeople(st, week){
@@ -281,9 +291,15 @@ function signedMap(st, week){
 function renderSignList(){
   var box = $("sign-list"); if (!box) return;
   var st = signStore(), week = signWeek();
-  var people = week ? signPeople(st, week) : [];
-  if (!people.length){
+  var allPeople = week ? signPeople(st, week) : [];
+  if (!allPeople.length){
     box.innerHTML = '<p class="hint">尚無已定案的小費週次。</p>';
+    return;
+  }
+  var query = signSearchQuery();
+  var people = query ? allPeople.filter(function(p){ return String(p.name || "").toLowerCase().indexOf(query) >= 0; }) : allPeople;
+  if (!people.length){
+    box.innerHTML = '<p class="hint">找不到這個名字，請確認拼法或問店長。</p>';
     return;
   }
   var signed = signedMap(st, week);
@@ -404,6 +420,7 @@ function submitSign(){
       allTipSign.push({ store: CUR.store, weekStart: CUR.weekStart, name: CUR.name, signedAt: j.signedAt || "", hasSig: true });
       var nm = CUR.name;
       closeDetail();
+      clearSignSearch();
       renderSignList();
       var lf = $("list-flag");
       lf.className = "flag ok"; lf.textContent = "✓ " + nm + " 簽收完成";
