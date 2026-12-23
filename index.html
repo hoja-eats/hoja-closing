@@ -499,7 +499,7 @@
     </div>
 
     <div id="admin-main" style="display:none">
-      <div class="seg">
+      <div class="seg" id="adm-range-seg">
         <button id="rng-t" onclick="setRange('t')" data-i18n="rngToday">今日</button>
         <button id="rng-y" onclick="setRange('y')" data-i18n="rngYesterday">昨日</button>
         <button id="rng-7" class="on" onclick="setRange(7)" data-i18n="rng7">近 7 天</button>
@@ -3175,6 +3175,26 @@ if (!configured){
   window.addEventListener("resize", setHdrH);
   setHdrH();
   var ATABS = ["sales", "tips", "cash", "hr", "export"];
+  /* 2026-12-23 版面簡化（Erica 截圖裁決）：切到小費發放分頁時，分頁列上方
+     的營業總覽區塊（期間選擇列／自訂期間／人事 band／Prime band／即時面板／
+     KPI 格）整塊隱藏，畫面只留小費發放內容；切到其他分頁還原。還原值＝隱藏
+     前的 inline display（先存 dataset.ovPrev 後還）——band 與自訂列平常由
+     render 函式控制 display（block／flex／""），硬設空字串會把顯示中的
+     band 弄不見。元素不存在就跳過。 */
+  var OVERVIEW_IDS = ["adm-range-seg", "adm-custom", "admin-labor-band", "admin-prime-band", "rt-panel", "kpis"];
+  function setOverviewHidden(hide){
+    OVERVIEW_IDS.forEach(function(id){
+      var el = $(id);
+      if (!el) return;
+      if (hide){
+        if (el.dataset.ovPrev === undefined) el.dataset.ovPrev = el.style.display || "";
+        el.style.display = "none";
+      } else if (el.dataset.ovPrev !== undefined){
+        el.style.display = el.dataset.ovPrev;
+        delete el.dataset.ovPrev;
+      }
+    });
+  }
   window.showAdminTab = function(name){
     ATABS.forEach(function(x){
       var b = $("atab-" + x), p = $("atab-panel-" + x);
@@ -3184,6 +3204,7 @@ if (!configured){
         else { p.hidden = true; p.classList.remove("on"); }
       }
     });
+    setOverviewHidden(name === "tips");
     var panel = $("atab-panel-" + name), bar = $("atab-bar");
     if (panel){
       var hh = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--hdrh"), 10) || 0;
