@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HOJA 小費簽收 · Tips Sign-off</title>
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root{
+    --orange:#F16822; --green:#25BB74; --ink:#2b2320; --muted:#8a7d76;
+    --line:#e7ddd6; --card:#fff; --bg:#faf6f2; --red:#b91c1c;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif;
+    background:var(--bg); color:var(--ink); font-size:16px; line-height:1.5;}
+  header.top{background:linear-gradient(135deg,var(--orange),#e85d1a); color:#fff; padding:14px 16px 12px;
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+  header.top .ttl{font-size:20px; font-weight:800; letter-spacing:.5px;}
+  header.top .sub{font-size:12.5px; opacity:.92; width:100%;}
+  header.top .who{margin-left:auto; font-size:13.5px; font-weight:700; white-space:nowrap;}
+  header.top button{padding:6px 12px; font-size:13px; background:rgba(255,255,255,.15);
+    border:1px solid rgba(255,255,255,.45); border-radius:8px; color:#fff; cursor:pointer;}
+  main{max-width:760px; margin:0 auto; padding:14px 14px 40px;}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-top:14px;
+    box-shadow:0 1px 4px rgba(60,40,25,.05);}
+  .card h2{font-size:17px; margin:0 0 6px;}
+  .hint{color:var(--muted); font-size:13.5px; margin:4px 0 8px;}
+  .flag{font-size:14px; min-height:20px; margin-top:8px;}
+  .flag.bad{color:var(--red); font-weight:700;}
+  .flag.ok{color:var(--green); font-weight:700;}
+  label.lbl{display:block; font-size:13.5px; color:var(--muted); margin:10px 0 4px;}
+  select,input[type="password"]{width:100%; padding:12px; font-size:16px; border:1.5px solid var(--line);
+    border-radius:10px; background:#fff; color:var(--ink);}
+  .btn{display:block; width:100%; padding:14px; margin-top:14px; font-size:16.5px; font-weight:700;
+    border:none; border-radius:12px; background:var(--orange); color:#fff; cursor:pointer;}
+  .btn:disabled{opacity:.55;}
+  .btn.ghost{background:#fff; color:var(--ink); border:1.5px solid var(--line);}
+  .btn.green{background:var(--green);}
+  .rowline{display:flex; gap:10px;}
+  .rowline .btn{flex:1;}
+  /* 姓名清單：只有姓名與簽收狀態，不顯示任何金額／時數 */
+  .person{display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:15px 14px;
+    margin-top:10px; background:#fff; border:1.5px solid var(--line); border-radius:12px;
+    font-size:17px; font-weight:700; color:var(--ink); cursor:pointer;}
+  .person .st{margin-left:auto; font-size:13.5px; font-weight:600; color:var(--muted); white-space:nowrap;}
+  .person.done{cursor:default; background:#f4faf7; border-color:#cdeeda;}
+  .person.done .st{color:var(--green);}
+  table.dt{width:100%; border-collapse:collapse; font-size:14.5px; margin-top:8px;}
+  table.dt th, table.dt td{padding:7px 6px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap;}
+  table.dt th:first-child, table.dt td:first-child{text-align:left;}
+  .scrollx{overflow-x:auto;}
+  .bigamt{font-size:30px; font-weight:800; margin:10px 0 2px;}
+  #sig-pad{width:100%; height:230px; border:2px dashed #cbb9ac; border-radius:12px; background:#fffdfb;
+    touch-action:none; display:block; margin-top:8px;}
+  .sigwrap{position:relative;}
+  .sigph{position:absolute; left:0; right:0; top:96px; text-align:center; color:#c4b2a4; font-size:15px;
+    pointer-events:none;}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="ttl">HOJA 小費簽收</span>
+  <span class="who" id="who-badge"></span>
+  <button id="btn-logout" style="display:none" onclick="doLogout()">登出</button>
+  <div class="sub">Tips Sign-off · 員工確認自己的金額並簽名</div>
+</header>
+<main>
+  <!-- 登入（沿用店長／管理者 PIN；未登入看不到任何資料） -->
+  <section class="card" id="login-card">
+    <h2>請先登入</h2>
+    <div class="hint">請輸入店長密碼（正、副店長或管理者）。登入後才能看到簽收清單。</div>
+    <label class="lbl" for="pin-input">密碼 PIN</label>
+    <input type="password" id="pin-input" inputmode="numeric" autocomplete="off" placeholder="••••">
+    <button class="btn" id="btn-login" onclick="doLogin()">登入</button>
+    <div class="flag" id="pin-flag"></div>
+  </section>
+
+  <!-- 簽收主畫面 -->
+  <section id="sign-main" style="display:none">
+    <div class="card" id="list-card">
+      <div id="sign-store-row">
+        <label class="lbl" for="sign-store">店別 Store</label>
+        <select id="sign-store" onchange="onStoreChange()"></select>
+      </div>
+      <label class="lbl" for="sign-week">週別 Week</label>
+      <select id="sign-week" onchange="renderSignList()"></select>
+      <div class="hint">點自己的名字，確認金額後簽名。清單上不顯示金額。</div>
+      <div id="list-view"><div id="sign-list"></div></div>
+      <div class="flag" id="list-flag"></div>
+    </div>
+
+    <!-- 個人明細：只有本人這一頁看得到自己的時數與金額 -->
+    <div class="card" id="detail-view" style="display:none">
+      <h2 id="d-name"></h2>
+      <div class="scrollx"><table class="dt" id="d-hours"></table></div>
+      <div class="bigamt" id="d-total"></div>
+      <div class="hint">請確認上面的時數與金額，沒問題請在下面簽名。</div>
+      <label class="lbl">簽名 Signature</label>
+      <div class="sigwrap">
+        <canvas id="sig-pad" width="600" height="230"></canvas>
+        <div class="sigph" id="sig-ph">在這裡簽名</div>
+      </div>
+      <div class="rowline">
+        <button class="btn ghost" onclick="clearSig()">清除重簽</button>
+        <button class="btn ghost" onclick="closeDetail()">返回清單</button>
+      </div>
+      <button class="btn green" id="btn-submit" onclick="submitSign()">確認送出</button>
+      <div class="flag" id="d-flag"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+/* HOJA 小費簽收（隱私版，後端 v3.36）— 獨立手寫頁，不經 build 流程產生。
+   與店長後台共用同一個後端（cfg 由 localStorage hoja_s1_cfg_v1 共用，
+   endpoint 預設同店長後台）。隱私原則：
+   - 未以 PIN 登入（店長／管理者）看不到任何資料，沒有公開查詢端點。
+   - 清單只有姓名＋簽收狀態，不含金額／時數；點名字才顯示本人明細。
+   - 送出成功後明細自 DOM 清除、回清單，該列只顯示已簽收與時間。
+   - 三店清單比照店用版簽收表排除 Kimberly Ou／Andy Song（後端亦擋）。 */
+var LS_CFG = "hoja_s1_cfg_v1";
+var DEFAULT_ENDPOINT = "https://script.google.com/macros/s/AKfycbxO6lz_u4VRalfLfmGfIVCT5vTpPTKRIP2QYVaAsqe28KD_0vlWm0C0jO7fS-jrrGOCxQ/exec";
+var SIGN_EXCLUDE = { "三店": { "Kimberly Ou": true, "Andy Song": true } };
+
+function storeGet(k){ try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+function storeSet(k, v){ try { window.localStorage.setItem(k, v); } catch (e) {} }
+function loadCfg(){
+  try { var c = JSON.parse(storeGet(LS_CFG) || "{}");
+    return { endpoint: c.endpoint || DEFAULT_ENDPOINT, pin: c.pin || "", store: c.store || "一店", lang: c.lang || "zh" };
+  } catch (e) { return { endpoint: DEFAULT_ENDPOINT, pin: "", store: "一店", lang: "zh" }; }
+}
+function saveCfg(){ storeSet(LS_CFG, JSON.stringify(cfg)); }
+var cfg = loadCfg();
+
+var WHO = null;          /* {role:"admin"} 或 {role, store, name} */
+var allTipsDist = [];
+var allTipSign = [];
+var CUR = null;          /* 目前明細頁的定案列（簽完即清除） */
+var sigDirty = false;
+
+function $(id){ return document.getElementById(id); }
+function escHtml(s){ return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function money(v){ var n = parseFloat(v) || 0; var s = (n < 0 ? "-$" : "$") + Math.abs(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ","); return s; }
+function fmtH(v){ var n = Math.round((parseFloat(v) || 0) * 100) / 100; return n ? String(n) : "0"; }
+function isoOf(d){ var m = ("0" + (d.getMonth() + 1)).slice(-2); var dd = ("0" + d.getDate()).slice(-2); return d.getFullYear() + "-" + m + "-" + dd; }
+function isoAddDays(ds, n){ var d = new Date(ds + "T12:00:00"); d.setDate(d.getDate() + n); return isoOf(d); }
+function storeName(s){ return { "一店": "一店 Markham", "二店": "二店 HOJA Lamb", "三店": "三店 Downtown" }[s] || s; }
+
+function postRaw(payload){
+  return fetch(cfg.endpoint, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) })
+    .then(function(r){ return r.text(); })
+    .then(function(txt){ try { return JSON.parse(txt); } catch (e) { return null; } });
+}
+var jsonpSeq = 0;
+function jsonpGet(url){
+  return new Promise(function(resolve, reject){
+    var name = "__hoja_cb_" + (++jsonpSeq) + "_" + Date.now();
+    var s = document.createElement("script");
+    var timer = setTimeout(function(){ cleanup(); reject(new Error("timeout")); }, 30000);
+    function cleanup(){ try { delete window[name]; } catch (e) { window[name] = undefined; } if (s.parentNode) s.parentNode.removeChild(s); }
+    window[name] = function(j){ clearTimeout(timer); cleanup(); resolve(j); };
+    s.onerror = function(){ clearTimeout(timer); cleanup(); reject(new Error("net")); };
+    s.src = url + (url.indexOf("?") >= 0 ? "&" : "?") + "callback=" + name;
+    document.head.appendChild(s);
+  });
+}
+
+/* ---------- 登入 ---------- */
+function doLogin(){
+  var pin = $("pin-input").value;
+  var f = $("pin-flag");
+  if (!pin){ f.className = "flag bad"; f.textContent = "請輸入密碼"; return; }
+  f.className = "flag"; f.textContent = "驗證中…";
+  $("btn-login").disabled = true;
+  postRaw({ type: "login", pin: pin }).then(function(j){
+    $("btn-login").disabled = false;
+    if (j && j.ok && j.who){
+      WHO = j.who;
+      cfg.pin = pin;
+      if (j.who.store) cfg.store = j.who.store;
+      saveCfg();
+      $("pin-input").value = "";
+      f.textContent = "";
+      enterMain();
+      loadData();
+    } else {
+      f.className = "flag bad"; f.textContent = "密碼不正確，請再試一次";
+    }
+  }).catch(function(){
+    $("btn-login").disabled = false;
+    f.className = "flag bad"; f.textContent = "連線失敗，請重試";
+  });
+}
+function enterMain(){
+  $("login-card").style.display = "none";
+  $("sign-main").style.display = "block";
+  $("btn-logout").style.display = "";
+  $("who-badge").textContent = "👤 " + (WHO.name || "管理者") + (WHO.store ? "（" + WHO.store + "）" : "");
+  var isAdmin = WHO.role === "admin";
+  $("sign-store-row").style.display = isAdmin ? "" : "none";
+}
+function doLogout(){
+  WHO = null; CUR = null; allTipsDist = []; allTipSign = [];
+  cfg.pin = ""; saveCfg();
+  closeDetail();
+  $("sign-list").innerHTML = "";
+  $("who-badge").textContent = "";
+  $("btn-logout").style.display = "none";
+  $("sign-main").style.display = "none";
+  $("login-card").style.display = "block";
+}
+
+/* ---------- 資料 ---------- */
+function loadData(){
+  var lf = $("list-flag");
+  lf.className = "flag"; lf.textContent = "載入中…";
+  return jsonpGet(cfg.endpoint + "?pin=" + encodeURIComponent(cfg.pin)).then(function(j){
+    if (j && j.tipsdist){
+      allTipsDist = j.tipsdist;
+      allTipSign = j.tipsign ? j.tipsign : [];
+      lf.textContent = "";
+      buildStoreSelect();
+      buildWeekSelect();
+      renderSignList();
+    } else {
+      lf.className = "flag bad"; lf.textContent = "載入失敗，請重新登入";
+    }
+  }).catch(function(){
+    lf.className = "flag bad"; lf.textContent = "載入失敗，請重試";
+  });
+}
+function storesAvailable(){
+  var seen = {}, out = [];
+  allTipsDist.forEach(function(r){ if (r.store && !seen[r.store]){ seen[r.store] = true; out.push(r.store); } });
+  return out;
+}
+function signStore(){
+  if (WHO && WHO.store) return WHO.store;
+  var sel = $("sign-store");
+  if (sel && sel.value) return sel.value;
+  var list = storesAvailable();
+  if (cfg.store && list.indexOf(cfg.store) >= 0) return cfg.store;
+  return list.length ? list[0] : cfg.store;
+}
+function buildStoreSelect(){
+  var sel = $("sign-store"); if (!sel) return;
+  var list = storesAvailable();
+  var cur = signStore();
+  sel.innerHTML = list.map(function(s){ return '<option value="' + escHtml(s) + '">' + escHtml(storeName(s)) + "</option>"; }).join("");
+  if (list.indexOf(cur) >= 0) sel.value = cur;
+}
+function buildWeekSelect(){
+  var sel = $("sign-week"); if (!sel) return;
+  var st = signStore();
+  var seen = {}, weeks = [];
+  allTipsDist.forEach(function(r){ if (r.store === st && r.weekStart && !seen[r.weekStart]){ seen[r.weekStart] = true; weeks.push(r.weekStart); } });
+  weeks.sort().reverse();
+  var prev = sel.value;
+  sel.innerHTML = weeks.map(function(w){ return '<option value="' + w + '">' + w + " ～ " + isoAddDays(w, 6).slice(5) + "</option>"; }).join("");
+  if (prev && seen[prev]) sel.value = prev;
+  else if (weeks.length) sel.value = weeks[0];
+}
+function onStoreChange(){ buildWeekSelect(); renderSignList(); }
+function signWeek(){ var sel = $("sign-week"); return sel ? sel.value : ""; }
+
+/* 應簽名單：該店該週 tipsdist 定案列、金額 >0、三店排除兩位店長，姓名排序 */
+function signPeople(st, week){
+  return allTipsDist.filter(function(r){
+    return r.store === st && r.weekStart === week && (parseFloat(r.total) || 0) > 0
+      && !(SIGN_EXCLUDE[st] && SIGN_EXCLUDE[st][r.name]);
+  }).slice().sort(function(a, b){ return a.name < b.name ? -1 : (a.name > b.name ? 1 : 0); });
+}
+function signedMap(st, week){
+  var map = {};
+  allTipSign.forEach(function(s){ if (s.store === st && s.weekStart === week) map[s.name] = s; });
+  return map;
+}
+
+/* ---------- 清單（不含金額／時數） ---------- */
+function renderSignList(){
+  var box = $("sign-list"); if (!box) return;
+  var st = signStore(), week = signWeek();
+  var people = week ? signPeople(st, week) : [];
+  if (!people.length){
+    box.innerHTML = '<p class="hint">尚無已定案的小費週次。</p>';
+    return;
+  }
+  var signed = signedMap(st, week);
+  box.innerHTML = people.map(function(p){
+    var s = signed[p.name];
+    if (s){
+      return '<div class="person done"><span>' + escHtml(p.name) + '</span><span class="st">✓ 已簽收 ' + escHtml(String(s.signedAt || "").slice(5, 16)) + "</span></div>";
+    }
+    return '<button class="person" onclick="openDetail(\'' + escHtml(p.name).replace(/'/g, "\\'") + '\')"><span>' + escHtml(p.name) + '</span><span class="st">未簽收 ›</span></button>';
+  }).join("");
+}
+
+/* ---------- 個人明細 ---------- */
+function openDetail(name){
+  var st = signStore(), week = signWeek();
+  if (signedMap(st, week)[name]) return;   /* 已簽鎖定，不再打開 */
+  var row = null;
+  signPeople(st, week).forEach(function(p){ if (p.name === name) row = p; });
+  if (!row) return;
+  CUR = row;
+  $("d-name").textContent = row.name;
+  var days = [], base = new Date(week + "T12:00:00");
+  for (var i = 0; i < 7; i++){ var d = new Date(base); d.setDate(base.getDate() + i); days.push(isoOf(d)); }
+  var WD = ["日", "一", "二", "三", "四", "五", "六"];
+  var hrs = row.hours || [];
+  var th = "<tr><th>日期</th>" + days.map(function(ds, i){ return "<th>" + ds.slice(5).replace("-", "/") + "（" + WD[i] + "）</th>"; }).join("") + "<th>總時數</th></tr>";
+  var tb = "<tr><td>時數</td>" + days.map(function(ds, i){
+    var v = parseFloat(hrs[i]) || 0;
+    return "<td>" + (v ? fmtH(v) : "—") + "</td>";
+  }).join("") + "<td><b>" + fmtH(row.totalHours) + "</b></td></tr>";
+  $("d-hours").innerHTML = th + tb;
+  $("d-total").textContent = "小費金額 " + money(row.total);
+  $("d-flag").textContent = ""; $("d-flag").className = "flag";
+  $("list-card").style.display = "none";
+  $("detail-view").style.display = "block";
+  initPad();
+  window.scrollTo(0, 0);
+}
+function closeDetail(){
+  CUR = null;
+  /* 明細資料自 DOM 清除，金額不留在畫面上 */
+  $("d-name").textContent = "";
+  $("d-hours").innerHTML = "";
+  $("d-total").textContent = "";
+  $("d-flag").textContent = "";
+  clearSig();
+  $("detail-view").style.display = "none";
+  var lc = $("list-card"); if (lc) lc.style.display = "block";
+}
+
+/* ---------- 簽名板 ---------- */
+var padCtx = null, padDrawing = false, padLast = null;
+function initPad(){
+  var cv = $("sig-pad");
+  var dpr = window.devicePixelRatio || 1;
+  var w = cv.clientWidth || 600, h = 230;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  padCtx = cv.getContext("2d");
+  padCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  padCtx.lineWidth = 2.6; padCtx.lineCap = "round"; padCtx.lineJoin = "round";
+  padCtx.strokeStyle = "#2b2320";
+  sigDirty = false;
+  $("sig-ph").style.display = "";
+}
+function padPos(e){
+  var cv = $("sig-pad"), r = cv.getBoundingClientRect();
+  var x = (e.clientX != null ? e.clientX : (e.touches && e.touches[0] ? e.touches[0].clientX : 0)) - r.left;
+  var y = (e.clientY != null ? e.clientY : (e.touches && e.touches[0] ? e.touches[0].clientY : 0)) - r.top;
+  return { x: x, y: y };
+}
+function padStart(e){
+  if (!padCtx) return;
+  e.preventDefault();
+  padDrawing = true; padLast = padPos(e);
+  padCtx.beginPath(); padCtx.moveTo(padLast.x, padLast.y); padCtx.lineTo(padLast.x + 0.1, padLast.y + 0.1); padCtx.stroke();
+  sigDirty = true; $("sig-ph").style.display = "none";
+}
+function padMove(e){
+  if (!padDrawing || !padCtx) return;
+  e.preventDefault();
+  var p = padPos(e);
+  padCtx.beginPath(); padCtx.moveTo(padLast.x, padLast.y); padCtx.lineTo(p.x, p.y); padCtx.stroke();
+  padLast = p;
+}
+function padEnd(){ padDrawing = false; }
+function clearSig(){
+  var cv = $("sig-pad");
+  if (padCtx && cv) padCtx.clearRect(0, 0, cv.width, cv.height);
+  sigDirty = false;
+  var ph = $("sig-ph"); if (ph) ph.style.display = "";
+}
+(function(){
+  var cv = $("sig-pad");
+  cv.addEventListener("pointerdown", padStart);
+  cv.addEventListener("pointermove", padMove);
+  window.addEventListener("pointerup", padEnd);
+  cv.addEventListener("touchstart", padStart, { passive: false });
+  cv.addEventListener("touchmove", padMove, { passive: false });
+  window.addEventListener("touchend", padEnd);
+})();
+
+/* ---------- 送出 ---------- */
+function submitSign(){
+  var f = $("d-flag");
+  if (!CUR){ return; }
+  if (!sigDirty){ f.className = "flag bad"; f.textContent = "請先在上面簽名，再送出"; return; }
+  var sig = $("sig-pad").toDataURL("image/png");
+  var btn = $("btn-submit");
+  btn.disabled = true;
+  f.className = "flag"; f.textContent = "送出中…";
+  var payload = { type: "tipsign", pin: cfg.pin, store: CUR.store, weekStart: CUR.weekStart, name: CUR.name, sig: sig };
+  postRaw(payload).then(function(j){
+    btn.disabled = false;
+    if (j && j.ok){
+      allTipSign = allTipSign.filter(function(s){
+        return !(s.store === CUR.store && s.weekStart === CUR.weekStart && s.name === CUR.name);
+      });
+      allTipSign.push({ store: CUR.store, weekStart: CUR.weekStart, name: CUR.name, signedAt: j.signedAt || "", hasSig: true });
+      var nm = CUR.name;
+      closeDetail();
+      renderSignList();
+      var lf = $("list-flag");
+      lf.className = "flag ok"; lf.textContent = "✓ " + nm + " 簽收完成";
+    } else if (j && j.error === "already_signed"){
+      f.className = "flag bad"; f.textContent = "這位已經簽收過了";
+      loadData();
+    } else {
+      f.className = "flag bad"; f.textContent = "送出失敗，請重試";
+    }
+  }).catch(function(){
+    btn.disabled = false;
+    f.className = "flag bad"; f.textContent = "連線失敗，請重試";
+  });
+}
+
+/* ---------- 啟動：本機已記住密碼時自動登入（與店長後台同一份本機設定） ---------- */
+(function(){
+  if (cfg.pin){
+    $("pin-input").value = cfg.pin;
+    doLogin();
+  }
+})();
+</script>
+</body>
+</html>
