@@ -205,6 +205,12 @@
   .htab-bar button.tips.on{background:var(--green); border-color:var(--green); color:#fff;}
   .htab-panel[hidden]{display:none;}
   .htab-panel.on{animation:htabfade .35s ease;}
+  /* ===== 2026-12-23 子分頁：主分頁內卡片改 Tab，一次只顯示一張 ===== */
+  .subtab-bar{display:flex; gap:8px; overflow-x:auto; padding:2px 0 6px; margin-top:10px; scrollbar-width:none; -webkit-overflow-scrolling:touch;}
+  .subtab-bar::-webkit-scrollbar{display:none;}
+  .subtab-bar button{flex:none; padding:8px 14px; border-radius:999px; border:1.5px solid var(--line); background:#fff; font-size:14px; font-weight:700; cursor:pointer; color:var(--ink); white-space:nowrap;}
+  .subtab-bar button.on{background:var(--orange); border-color:var(--orange); color:#fff;}
+  .htab-panel > .card.subtab-off{display:none !important;}
   @keyframes htabfade{from{opacity:0} to{opacity:1}}
   @media (prefers-reduced-motion: reduce){ .htab-panel.on{animation:none;} }
   /* ===== 2026-12-18 結帳輸入美化：今日摘要列（唯讀鏡像）＋送出列固定底部 ===== */
@@ -402,7 +408,7 @@
     </div>
 
     <div id="admin-main" style="display:none">
-      <div class="seg">
+      <div class="seg" id="adm-range-seg">
         <button id="rng-t" onclick="setRange('t')" data-i18n="rngToday">今日</button>
         <button id="rng-y" onclick="setRange('y')" data-i18n="rngYesterday">昨日</button>
         <button id="rng-7" class="on" onclick="setRange(7)" data-i18n="rng7">近 7 天</button>
@@ -449,7 +455,7 @@
       <div class="card">
         <h2><span data-i18n="depTitle">💰 每週應存入現金與小費（週日–週六）</span><span class="en">Deposit &amp; Tips</span></h2>
         <div class="scrollx"><table class="dt" id="tbl-deposit"></table></div>
-        <div class="hint" data-i18n="depHint">「袋中現金」＝當週每日 Envelope 合計；「應存入銀行」＝袋中現金 − 現金小費（現金小費留在店裡直接發放，不存入銀行）。金額已四捨五入至最近的 $0.05（配合現金面額），與實際存入金額一致。「領出給店長」＝總公司從戶頭領出交給店長的淨額＝刷卡小費的 95%（領出總額＝刷卡小費＋現金小費的 5%，抽出公司 5%＝小費合計的 5% 後，餘額交給店長；現金小費留在店裡，由店長用其中 95% 發放）。</div>
+        <div class="hint" data-i18n="depHint">「袋中現金」＝當週每日 Envelope 合計；「應存入銀行」＝袋中現金 − 現金小費（現金小費留在店裡直接發放，不存入銀行）。金額已四捨五入至最近的 $0.05（配合現金面額），與實際存入金額一致。「領出給店長」＝總公司從戶頭領出交給店長的淨額：領出只領刷卡小費，先扣公司 5%（＝小費合計〔現金＋刷卡〕的 5%，含現金小費的 5% 份額）後，餘額交給店長；現金小費全數留在店裡發放，店長手上合計（現金小費＋領出給店長）＝小費合計的 95%。</div>
       </div>
 
             </div>
@@ -492,6 +498,12 @@
           <label class="hint"><span data-i18n="empWeekLbl">週別</span> <select id="signprog-week" onchange="renderSignProg()"></select></label>
         </div>
         <div id="signprog-body"></div>
+      </div>
+
+      <div class="card" id="signoff-card">
+        <h2><span data-i18n="signoffCardTitle">📄 小費簽收表</span><span class="en">Tips Sign-off Sheet</span></h2>
+        <div class="hint" data-i18n="signoffHint">這週的正式簽收表，金額與定案結果一致。點開可查閱或列印。</div>
+        <div id="signoff-body"></div>
       </div>
 
       </div>
@@ -725,7 +737,7 @@ var I18N = {
   pettyTitle:{zh:"🧾 Petty Cash 零用金",en:"🧾 Petty Cash"}, pettyHint2:{zh:"這裡記的是獨立的零用金帳，和收銀機分開記。員工請款（從收銀機拿現金買東西）請填結帳表的「請款」欄，不要記在這裡。餘額低於 $100，系統會自動通知 Erica。",en:"This is a separate petty-cash ledger, apart from the till. Employee cash claims (cash taken from the till for purchases) belong in the closing form's Claims field, not here. Erica is notified automatically when the balance drops below $100."}, pettyBal:{zh:"目前餘額",en:"Balance"}, pettyLow:{zh:"⚠️ 餘額低於 $100，請通知總公司補充",en:"⚠️ Below $100 — please ask head office to top up"}, pettyStore:{zh:"店別",en:"Store"}, pettyDate:{zh:"日期",en:"Date"}, pettyKind:{zh:"類型",en:"Type"}, pettyKindOut:{zh:"支出",en:"Expense"}, pettyKindIn:{zh:"收入（補充）",en:"Income (top-up)"}, pettyAmt:{zh:"金額",en:"Amount"}, pettyNote:{zh:"備註",en:"Note"}, pettyNotePh:{zh:"例：買清潔用品",en:"e.g. cleaning supplies"}, pettyAdd:{zh:"記一筆",en:"Add entry"}, pettySaving:{zh:"儲存中…",en:"Saving…"}, pettyAdded:{zh:"已記錄 ✓",en:"Saved ✓"}, pettyAddFail:{zh:"記錄失敗，請重試",en:"Save failed, please retry"}, pettyBadAmt:{zh:"請輸入正確金額",en:"Please enter a valid amount"}, pettyRecent:{zh:"最近紀錄",en:"Recent entries"}, pettyBy:{zh:"經手",en:"By"}, pettyEmpty:{zh:"尚無紀錄",en:"No entries yet"}, exportTitle:{zh:"⬇️ 匯出",en:"⬇️ Export"},
   btnExpWeekly:{zh:"匯出週表 CSV（日期／Cash／Credit／Other）",en:"Export weekly CSV (Date / Cash / Credit / Other)"},
   depTitle:{zh:"💰 每週應存入現金與小費（週日–週六）",en:"💰 Weekly Cash to Deposit & Tips (Sun–Sat)"},
-  depHint:{zh:"「袋中現金」＝當週每日 Envelope 合計；「應存入銀行」＝袋中現金 − 現金小費（現金小費留在店裡直接發放，不存入銀行）。金額已四捨五入至最近的 $0.05（配合現金面額），與實際存入金額一致。「領出給店長」＝總公司從戶頭領出交給店長的淨額＝刷卡小費的 95%（領出總額＝刷卡小費＋現金小費的 5%，抽出公司 5%＝小費合計的 5% 後，餘額交給店長；現金小費留在店裡，由店長用其中 95% 發放）。",en:"\"Cash to Deposit\" = the week's Envelope total minus cash tips (cash tips stay at the store for payout, not deposited). \"To Manager\" = the net amount head office withdraws from the account and hands to the manager = 95% of card tips (total withdrawn = card tips + 5% of cash tips; after the company 5% (5% of total tips) is set aside, the remainder goes to the manager; cash tips stay at the store and the manager pays out 95% of them)."},
+  depHint:{zh:"「袋中現金」＝當週每日 Envelope 合計；「應存入銀行」＝袋中現金 − 現金小費（現金小費留在店裡直接發放，不存入銀行）。金額已四捨五入至最近的 $0.05（配合現金面額），與實際存入金額一致。「領出給店長」＝總公司從戶頭領出交給店長的淨額：領出只領刷卡小費，先扣公司 5%（＝小費合計〔現金＋刷卡〕的 5%，含現金小費的 5% 份額）後，餘額交給店長；現金小費全數留在店裡發放，店長手上合計（現金小費＋領出給店長）＝小費合計的 95%。",en:"\"Cash to Deposit\" = the week's Envelope total minus cash tips (cash tips stay at the store for payout, not deposited). \"To Manager\" = the net amount head office withdraws from the account and hands to the manager: only card tips are withdrawn, and the company 5% (= 5% of total tips, cash + card, including the 5% share of cash tips) is deducted from the withdrawal first, with the remainder going to the manager; cash tips stay at the store in full for payout, so the manager's total on hand (cash tips + To Manager) = 95% of total tips."},
   thDeposit:{zh:"應存入銀行",en:"Cash to Deposit"}, thEnvWeek:{zh:"袋中現金（週合計）",en:"Envelope (week)"},
   thCashTipsW:{zh:"現金小費",en:"Cash Tips"},
   thCardTipsW:{zh:"刷卡小費",en:"Card Tips"},
@@ -734,7 +746,8 @@ var I18N = {
   thCo5:{zh:"公司 5%",en:"Company 5%"},
   thStaff85:{zh:"員工 85%",en:"Staff 85%"},
   thToManager:{zh:"領出給店長（淨額）",en:"To Manager (net)"},
-  empTitle:{zh:"👥 員工時數對照",en:"👥 Employee Hours"}, distTitle:{zh:"💰 小費分配表",en:"💰 Tips Distribution"}, distHint:{zh:"已定案週次 · 金額與紙本簽收表一致",en:"Finalized weeks · Amounts match the printed sign-off sheet"}, distEmpty:{zh:"尚無已定案的小費週次",en:"No finalized tips weeks yet"}, distThAmt:{zh:"Total ($)",en:"Total ($)"}, guideTitle:{zh:"🧧 小費分裝",en:"🧧 Tips Packing"}, guideHint:{zh:"已定案週次 · 面額清單＋逐人信封拆法，金額與簽收表一致",en:"Finalized weeks · Cash mix + per-envelope breakdown; amounts match the sign-off sheet"}, guideEmpty:{zh:"尚無已定案的分裝週次",en:"No finalized packing weeks yet"}, guideMixTitle:{zh:"一、面額清單（這週的現金組合）",en:"1 · Cash mix for this week"}, guideThDenom:{zh:"面額",en:"Denomination"}, guideThCnt:{zh:"數量",en:"Count"}, guideThSub:{zh:"小計",en:"Subtotal"}, guideRollWord:{zh:" 硬幣捲",en:" coin roll"}, guideRollUnit:{zh:"每捲 {v} · {n} 枚",en:"{v} per roll · {n} coins"}, guideTotal:{zh:"清單總額",en:"List total"}, guideTargetLine:{zh:"給店長金額 {target} · 清單總額 {total}",en:"For the manager {target} · List total {total}"}, guideTargetLineInv:{zh:"給店長金額 {target} · 清單總額 {total} · 店裡現有零錢 {inv}（已含在給店長金額內）",en:"For the manager {target} · List total {total} · Coins already on hand {inv} (included in the manager amount)"}, guideDiffZero:{zh:" · 清單總額與給店長金額一致",en:" · the list total matches the amount for the manager"}, guideDiffUnder:{zh:" · 清單少 {d}（鈔票以 $5 為單位湊整，差額不到 $5，不用追）",en:" · the list is {d} under (bills are prepared in $5 steps; the difference is under $5 — no need to chase it)"}, guideEnvTitle:{zh:"二、逐人信封指南",en:"2 · Envelope guide"}, guideThAmt:{zh:"金額",en:"Amount"}, guideThBrk:{zh:"拆法（鈔票／硬幣）",en:"Breakdown (bills / coins)"}, guideEnvTotal:{zh:"信封合計",en:"Envelope total"}, guideLeftTitle:{zh:"三、餘幣",en:"3 · Leftover coins"}, guideLeftNone:{zh:"本週硬幣剛好用完，沒有餘幣。",en:"No leftover coins this week."}, guideLeftTail:{zh:"；合計 {total}，請點算確認",en:"; {total} in total — please count and confirm"}, guideStepsTitle:{zh:"四、操作說明",en:"4 · How to pack"}, guideStep1:{zh:"收到這週的現金時，先照「面額清單」點一次：鈔票張數、硬幣捲數對得上，再開始分裝。",en:"When you receive this week's cash, check it against the cash mix first — bill counts and coin rolls — then start packing."}, guideStep2:{zh:"照「逐人信封指南」逐人分裝：一個人一個信封，信封上寫名字和金額，照拆法放鈔票和硬幣。",en:"Pack one envelope per person following the envelope guide: write the name and amount on each envelope, and put in the bills and coins shown."}, guideStep3:{zh:"硬幣照面額清單以整捲準備，加上店裡現有的零錢，剛好夠分裝完全部信封，不會多、也不會少。",en:"Coins are prepared in whole rolls as listed, together with the coins already on hand at the store — exactly enough for every envelope, no more and no less."}, guideStep4:{zh:"分裝完核對一次：全部信封金額加總要等於「信封合計」，和簽收表一致；員工領錢時請他在簽收表上簽名。",en:"When done, check that all envelope amounts add up to the envelope total, which matches the sign-off sheet; staff sign the sign-off sheet when they pick up their envelope."}, coinBalTitle:{zh:"🪙 小費零錢餘額",en:"🪙 Tips Coin Balance"}, coinBalNote:{zh:"這是店裡留著的小費零錢餘額（自 2026-12-13 週起累計）。每週分裝小費時會先用這裡的零錢，不夠的再用新領回的整捲；分裝後剩下的零錢會更新到這個餘額。",en:"This is the balance of tips coins kept at the store (accumulating since the week of Dec 13, 2026). When packing tips each week, these coins are used first; any shortfall is covered by newly picked-up coin rolls, and coins left over after packing are added back to this balance."}, coinBalEmpty:{zh:"尚無零錢餘額紀錄",en:"No coin balance recorded yet"}, coinBalUpdated:{zh:"更新至 {week} 週",en:"Updated through the week of {week}"}, signCardTitle:{zh:"✍️ 小費簽收進度",en:"✍️ Tips Sign-off Progress"}, signCardHint:{zh:"員工在簽收頁確認自己的金額並簽名後，這裡會更新進度。簽錯了可以由管理者重置，讓員工重新簽名。",en:"Progress updates here after staff confirm their own amount and sign on the sign-off page. An admin can reset a signature so the staff member can sign again."}, signProgLine:{zh:"已簽 {done}／共 {total} 人",en:"Signed {done} of {total}"}, signUnsignedLbl:{zh:"尚未簽收",en:"Not signed yet"}, signSignedLbl:{zh:"已簽收",en:"Signed"}, signAllDone:{zh:"全部簽收完成 ✓",en:"Everyone has signed ✓"}, signEmpty:{zh:"尚無已定案的小費週次",en:"No finalized tips weeks yet"}, signResetBtn:{zh:"重置",en:"Reset"}, signResetConfirm:{zh:"確定要重置 {name} 的簽收紀錄嗎？重置後他可以重新簽名。",en:"Reset the sign-off record for {name}? They can sign again afterwards."}, signResetDone:{zh:"已重置 ✓",en:"Reset done ✓"}, signResetFail:{zh:"重置失敗，請重試",en:"Reset failed, please try again"},
+  empTitle:{zh:"👥 員工時數對照",en:"👥 Employee Hours"}, distTitle:{zh:"💰 小費分配表",en:"💰 Tips Distribution"}, distHint:{zh:"已定案週次 · 金額與紙本簽收表一致",en:"Finalized weeks · Amounts match the printed sign-off sheet"}, distEmpty:{zh:"尚無已定案的小費週次",en:"No finalized tips weeks yet"}, distThAmt:{zh:"Total ($)",en:"Total ($)"}, guideTitle:{zh:"🧧 小費分裝",en:"🧧 Tips Packing"}, guideHint:{zh:"已定案週次 · 面額清單＋逐人信封拆法，金額與簽收表一致",en:"Finalized weeks · Cash mix + per-envelope breakdown; amounts match the sign-off sheet"}, guideEmpty:{zh:"尚無已定案的分裝週次",en:"No finalized packing weeks yet"}, guideMixTitle:{zh:"一、面額清單（這週的現金組合）",en:"1 · Cash mix for this week"}, guideThDenom:{zh:"面額",en:"Denomination"}, guideThCnt:{zh:"數量",en:"Count"}, guideThSub:{zh:"小計",en:"Subtotal"}, guideRollWord:{zh:" 硬幣捲",en:" coin roll"}, guideRollUnit:{zh:"每捲 {v} · {n} 枚",en:"{v} per roll · {n} coins"}, guideTotal:{zh:"清單總額",en:"List total"}, guideTargetLine:{zh:"給店長金額 {target} · 清單總額 {total}",en:"For the manager {target} · List total {total}"}, guideTargetLineInv:{zh:"給店長金額 {target} · 清單總額 {total} · 店裡現有零錢 {inv}（已含在給店長金額內）",en:"For the manager {target} · List total {total} · Coins already on hand {inv} (included in the manager amount)"}, guideDiffZero:{zh:" · 清單總額與給店長金額一致",en:" · the list total matches the amount for the manager"}, guideDiffUnder:{zh:" · 清單少 {d}（鈔票以 $5 為單位湊整，差額不到 $5，不用追）",en:" · the list is {d} under (bills are prepared in $5 steps; the difference is under $5 — no need to chase it)"}, guideEnvTitle:{zh:"二、逐人信封指南",en:"2 · Envelope guide"}, guideThAmt:{zh:"金額",en:"Amount"}, guideThBrk:{zh:"拆法（鈔票／硬幣）",en:"Breakdown (bills / coins)"}, guideEnvTotal:{zh:"信封合計",en:"Envelope total"}, guideLeftTitle:{zh:"三、餘幣",en:"3 · Leftover coins"}, guideLeftNone:{zh:"本週硬幣剛好用完，沒有餘幣。",en:"No leftover coins this week."}, guideLeftTail:{zh:"；合計 {total}，請點算確認",en:"; {total} in total — please count and confirm"}, guideStepsTitle:{zh:"四、操作說明",en:"4 · How to pack"}, guideStep1:{zh:"收到這週的現金時，先照「面額清單」點一次：鈔票張數、硬幣捲數對得上，再開始分裝。",en:"When you receive this week's cash, check it against the cash mix first — bill counts and coin rolls — then start packing."}, guideStep2:{zh:"照「逐人信封指南」逐人分裝：一個人一個信封，信封上寫名字和金額，照拆法放鈔票和硬幣。",en:"Pack one envelope per person following the envelope guide: write the name and amount on each envelope, and put in the bills and coins shown."}, guideStep3:{zh:"硬幣照面額清單以整捲準備，加上店裡現有的零錢，剛好夠分裝完全部信封，不會多、也不會少。",en:"Coins are prepared in whole rolls as listed, together with the coins already on hand at the store — exactly enough for every envelope, no more and no less."}, guideStep4:{zh:"分裝完核對一次：全部信封金額加總要等於「信封合計」，和簽收表一致；員工領錢時請他在簽收表上簽名。",en:"When done, check that all envelope amounts add up to the envelope total, which matches the sign-off sheet; staff sign the sign-off sheet when they pick up their envelope."}, coinBalTitle:{zh:"🪙 小費零錢餘額",en:"🪙 Tips Coin Balance"}, coinBalNote:{zh:"這是店裡留著的小費零錢餘額（自 2026-12-13 週起累計）。每週分裝小費時會先用這裡的零錢，不夠的再用新領回的整捲；分裝後剩下的零錢會更新到這個餘額。",en:"This is the balance of tips coins kept at the store (accumulating since the week of Dec 13, 2026). When packing tips each week, these coins are used first; any shortfall is covered by newly picked-up coin rolls, and coins left over after packing are added back to this balance."}, coinBalEmpty:{zh:"尚無零錢餘額紀錄",en:"No coin balance recorded yet"}, coinBalUpdated:{zh:"更新至 {week} 週",en:"Updated through the week of {week}"}, signCardTitle:{zh:"✍️ 小費簽收進度",en:"✍️ Tips Sign-off Progress"}, signCardHint:{zh:"員工在簽收頁確認自己的金額並簽名後，這裡會更新進度。簽錯了可以由管理者重置，讓員工重新簽名。",en:"Progress updates here after staff confirm their own amount and sign on the sign-off page. An admin can reset a signature so the staff member can sign again."}, signProgLine:{zh:"已簽 {done}／共 {total} 人",en:"Signed {done} of {total}"}, signUnsignedLbl:{zh:"尚未簽收",en:"Not signed yet"}, signSignedLbl:{zh:"已簽收",en:"Signed"}, signAllDone:{zh:"全部簽收完成 ✓",en:"Everyone has signed ✓"}, signEmpty:{zh:"尚無已定案的小費週次",en:"No finalized tips weeks yet"}, signResetBtn:{zh:"重置",en:"Reset"}, signResetConfirm:{zh:"確定要重置 {name} 的簽收紀錄嗎？重置後他可以重新簽名。",en:"Reset the sign-off record for {name}? They can sign again afterwards."}, signResetDone:{zh:"已重置 ✓",en:"Reset done ✓"}, signResetFail:{zh:"重置失敗，請重試",en:"Reset failed, please try again"}, signoffCardTitle:{zh:"📄 小費簽收表",en:"📄 Tips Sign-off Sheet"}, signoffHint:{zh:"這週的正式簽收表，金額與定案結果一致。點開可查閱或列印。",en:"This week's finalized sign-off sheet; amounts match the finalized figures. Open it to view or print."}, signoffOpenBtn:{zh:"開啟簽收表 PDF",en:"Open sign-off sheet PDF"}, signoffNone:{zh:"本週簽收表尚未上傳",en:"This week's sign-off sheet is not uploaded yet"}, signoffEmpty:{zh:"尚無已定案的小費週次",en:"No finalized tips weeks yet"}, signoffLoading:{zh:"載入中…",en:"Loading…"}, signoffFail:{zh:"開啟失敗，請重試",en:"Could not open it, please try again"},
+  subChart:{zh:"圖表",en:"Chart"}, subDays:{zh:"明細",en:"Daily Detail"}, subWeeks:{zh:"週結算",en:"Weekly"}, subDist:{zh:"分配表",en:"Distribution"}, subGuide:{zh:"分裝",en:"Packing"}, subCoinBal:{zh:"零錢餘額",en:"Coin Balance"}, subSignProg:{zh:"簽收進度",en:"Sign-off Progress"}, subSignoff:{zh:"簽收表",en:"Sign-off Sheet"}, subEmpHours:{zh:"時數對照",en:"Hours"}, subDrink:{zh:"飲料卷",en:"Drink Tickets"},
   empWeekLbl:{zh:"週別",en:"Week"},
   empHint:{zh:"時數來自打卡紀錄（Homebase／7shifts），與小費結算同一份資料，供核對小費時數。「—」表示當日無計入工時。",en:"Hours come from time-clock records (Homebase / 7shifts) — the same data used for tip settlement. \"—\" means no counted hours that day."},
   thEmpName:{zh:"員工",en:"Employee"},
@@ -981,7 +994,7 @@ var I18N = {
   tipDepMgr:{zh:"小費合計 × 10%",en:"Total tips × 10%"},
   tipDepCo:{zh:"小費合計 × 5%",en:"Total tips × 5%"},
   tipDepStaff:{zh:"小費合計 × 85%",en:"Total tips × 85%"},
-  tipDepToManager:{zh:"刷卡小費 × 95%（領出總額＝刷卡小費＋現金小費 × 5%，抽出公司 5%＝小費合計 × 5% 後的餘額；現金小費留在店裡，由店長用其中 95% 發放）",en:"Card tips × 95% (total withdrawn = card tips + 5% of cash tips; after the company 5% = 5% of total tips is set aside, the remainder goes to the manager; cash tips stay at the store and the manager pays out 95% of them)"},
+  tipDepToManager:{zh:"刷卡小費 − 公司 5%（公司 5%＝小費合計 × 5%，含現金小費的 5% 份額，先從領出扣除；領出只領刷卡小費，現金小費全數留在店裡發放，店長手上＝現金小費＋領出給店長＝小費合計 × 95%）",en:"Card tips − company 5% (company 5% = 5% of total tips, including the 5% share of cash tips, deducted from the withdrawal first; only card tips are withdrawn and cash tips stay at the store in full for payout, so the manager's total on hand = cash tips + To Manager = 95% of total tips)"},
   setupSavedCloud:{zh:"✓ 已儲存，送出時會同步到試算表。",en:"✓ Saved — submissions will sync to Google Sheets."},
   setupSavedLocal:{zh:"✓ 已儲存（本機模式）。",en:"✓ Saved (local mode)."},
   localCount:{zh:"本機已存 {n} 天的結帳資料。",en:"{n} day(s) of closing data saved on this device."},
@@ -2291,7 +2304,7 @@ function renderDeposit(){
     var cash = sum(rs,"cashTips");
     var card = sum(rs,"cardTips");
     var tot = round2(cash + card);
-    return "<tr><td>"+storeName(g.store)+"</td><td>"+weekRangeLbl(g.week)+"</td><td>"+money(sum(rs,"envelope"))+"</td><td><b>"+money(round5(sum(rs,"envelope") - cash))+"</b></td><td>"+money(cash)+"</td><td>"+money(card)+"</td><td>"+money(tot)+"</td><td>"+money(round2(tot*0.10))+"</td><td>"+money(round2(tot*0.05))+"</td><td>"+money(round2(tot*0.85))+"</td><td><b>"+money(round2(round2(card + cash*0.05) - round2(tot*0.05)))+"</b></td></tr>";
+    return "<tr><td>"+storeName(g.store)+"</td><td>"+weekRangeLbl(g.week)+"</td><td>"+money(sum(rs,"envelope"))+"</td><td><b>"+money(round5(sum(rs,"envelope") - cash))+"</b></td><td>"+money(cash)+"</td><td>"+money(card)+"</td><td>"+money(tot)+"</td><td>"+money(round2(tot*0.10))+"</td><td>"+money(round5(tot*0.05))+"</td><td>"+money(round2(tot*0.85))+"</td><td><b>"+money(round2(card - round5(tot*0.05)))+"</b></td></tr>";
   }).join("");
   $("tbl-deposit").innerHTML = th + tb;
   var sel = $("emp-week");
@@ -2491,7 +2504,7 @@ function renderBillGuide(){
   var week = wsel ? wsel.value : "";
   var g = null;
   data.forEach(function(x){ if (x.store === st && x.weekStart === week) g = x; });
-  if (!g){ body.innerHTML = '<p class="muted">' + t("guideEmpty") + "</p>"; return; }
+  if (!g){ body.innerHTML = '<p class="muted">' + t("guideEmpty") + "</p>"; renderSignoffPdf(); return; }
   var mix = g.mix || {}, bills = mix.bills || [], rolls = mix.rolls || [];
   var h = '<h3 style="margin:10px 0 4px">' + t("guideMixTitle") + "</h3>";
   h += '<div class="scrollx"><table class="dt"><tr><th>' + t("guideThDenom") + "</th><th>" + t("guideThCnt") + "</th><th>" + t("guideThSub") + "</th></tr>";
@@ -2525,6 +2538,7 @@ function renderBillGuide(){
   h += '<h3 style="margin:14px 0 4px">' + t("guideStepsTitle") + "</h3>";
   h += '<div style="line-height:1.55"><div>1. ' + t("guideStep1") + "</div><div>2. " + t("guideStep2") + "</div><div>3. " + t("guideStep3") + "</div><div>4. " + t("guideStep4") + "</div></div>";
   body.innerHTML = h;
+  renderSignoffPdf();
 }
 /* ---------- 小費零錢餘額（後端 v3.35）：只讀顯示各店留店裡的零錢餘額，
    資料來自 GET payload.coinbalance（中央庫「小費零錢餘額」）；店長只收到
@@ -2639,6 +2653,54 @@ function resetTipSign(i){
     })
     .catch(function(){ toast(t("signResetFail")); });
 }
+/* ---------- 小費簽收表 PDF（後端 v3.37）：跟隨上方分裝卡的店別／週次
+   選擇；該店該週已上傳正式簽收表（billguide 列的 signoffAvailable）時
+   顯示開啟鈕＋檔名，點擊以登入身分向後端取 PDF 內容（base64）開新
+   分頁，全程不經任何公開連結；未上傳顯示「本週簽收表尚未上傳」。 ---------- */
+function renderSignoffPdf(){
+  var body = $("signoff-body"); if (!body) return;
+  var wsel = $("guide-week");
+  var week = wsel ? wsel.value : "";
+  var st = (typeof guideStore === "function") ? guideStore() : cfg.store;
+  var g = null;
+  (allBillGuide || []).forEach(function(x){ if (x.store === st && x.weekStart === week) g = x; });
+  if (!week || !g){ body.innerHTML = '<p class="muted">' + t("signoffEmpty") + "</p>"; return; }
+  if (g.signoffAvailable){
+    body.innerHTML = '<button class="btn" style="width:100%" onclick="openSignoffPdf(this)">' + t("signoffOpenBtn") + "</button>"
+      + (g.signoffFilename ? '<div class="hint" style="margin-top:6px">' + escHtml(g.signoffFilename) + "</div>" : "");
+  } else {
+    body.innerHTML = '<p class="muted">' + t("signoffNone") + "</p>";
+  }
+}
+
+function openSignoffPdf(btn){
+  var wsel = $("guide-week");
+  var week = wsel ? wsel.value : "";
+  var st = (typeof guideStore === "function") ? guideStore() : cfg.store;
+  if (!week){ toast(t("signoffFail")); return; }
+  var orig = btn ? btn.textContent : "";
+  if (btn){ btn.disabled = true; btn.textContent = t("signoffLoading"); }
+  var w = null;
+  try { w = window.open("", "_blank"); } catch (e) { w = null; }
+  function done(){ if (btn){ btn.disabled = false; btn.textContent = orig; } }
+  function fail(){ done(); try { if (w) w.close(); } catch (e) {} toast(t("signoffFail")); }
+  postRaw({ type: "getsignoffpdf", pin: cfg.pin, store: st, weekStart: week })
+    .then(function(j){
+      if (j && j.ok && j.pdfBase64){
+        try {
+          var bin = atob(j.pdfBase64);
+          var bytes = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          var blob = new Blob([bytes], { type: "application/pdf" });
+          var url = URL.createObjectURL(blob);
+          if (w) { w.location = url; } else { window.open(url, "_blank"); }
+          done();
+        } catch (e) { fail(); }
+      } else { fail(); }
+    })
+    .catch(function(){ fail(); });
+}
+
 /* ---------- 飲料卷獎金（三店共用；店長後台輸入＋期間彙總） ---------- */
 /* 各店費率（每張卷）：direct＝售卷人直領、pool＝撥進當天共享池的金額。
    一店：$5 直領＋$5 進池（池依當天班數分）；二店：$10 全歸售卷人、無池、不用填班數；
@@ -3103,6 +3165,26 @@ if (!configured){
   window.addEventListener("resize", setHdrH);
   setHdrH();
   var ATABS = ["sales", "tips", "cash", "hr", "export"];
+  /* 2026-12-23 版面簡化（Erica 截圖裁決）：切到小費發放分頁時，分頁列上方
+     的營業總覽區塊（期間選擇列／自訂期間／人事 band／Prime band／即時面板／
+     KPI 格）整塊隱藏，畫面只留小費發放內容；切到其他分頁還原。還原值＝隱藏
+     前的 inline display（先存 dataset.ovPrev 後還）——band 與自訂列平常由
+     render 函式控制 display（block／flex／""），硬設空字串會把顯示中的
+     band 弄不見。元素不存在就跳過。 */
+  var OVERVIEW_IDS = ["adm-range-seg", "adm-custom", "admin-labor-band", "admin-prime-band", "rt-panel", "kpis"];
+  function setOverviewHidden(hide){
+    OVERVIEW_IDS.forEach(function(id){
+      var el = $(id);
+      if (!el) return;
+      if (hide){
+        if (el.dataset.ovPrev === undefined) el.dataset.ovPrev = el.style.display || "";
+        el.style.display = "none";
+      } else if (el.dataset.ovPrev !== undefined){
+        el.style.display = el.dataset.ovPrev;
+        delete el.dataset.ovPrev;
+      }
+    });
+  }
   window.showAdminTab = function(name){
     ATABS.forEach(function(x){
       var b = $("atab-" + x), p = $("atab-panel-" + x);
@@ -3112,6 +3194,7 @@ if (!configured){
         else { p.hidden = true; p.classList.remove("on"); }
       }
     });
+    setOverviewHidden(name === "tips");
     var panel = $("atab-panel-" + name), bar = $("atab-bar");
     if (panel){
       var hh = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--hdrh"), 10) || 0;
@@ -3120,6 +3203,100 @@ if (!configured){
       window.scrollTo(0, Math.max(0, y));
     }
   };
+  /* 2026-12-23 子分頁（Erica：把每一個卡都做一個 Tab，不要一直下滑到
+     最下面才能看到要找的）：卡片數 ≥2 的 panel 頂部自動生成子分頁列，
+     一次只顯示一張卡。隱藏用 .subtab-off（display:none !important），
+     不碰卡片自己的 inline display——drink-card 由 renderDrink 控制
+     顯示、其餘 render 只動卡內元素，子分頁 class 蓋得住、放開後照舊。
+     每個 panel 的選擇存 subtabState（記憶體），主分頁切換不重置。
+     標籤優先走 I18N 字典（按鈕帶 data-i18n、applyI18n 自動同步）；
+     無對照的卡用 h2 文字衍生，切換語言時 refreshSubTabLabels 重衍。 */
+  var SUBTAB_BY_ID = { "dist-card": "subDist", "guide-card": "subGuide", "coinbal-card": "subCoinBal", "signprog-card": "subSignProg", "signoff-card": "subSignoff", "drink-card": "subDrink" };
+  var SUBTAB_BY_CONTENT = { "chart-sales": "subChart", "tbl-days": "subDays", "tbl-weeks": "subWeeks", "tbl-emphours": "subEmpHours" };
+  var subtabState = {};
+  var subtabBuilt = [];
+  function subtabKeyFor(card){
+    if (card.id && SUBTAB_BY_ID[card.id]) return SUBTAB_BY_ID[card.id];
+    if (card.querySelector){
+      for (var cid in SUBTAB_BY_CONTENT){ if (card.querySelector("#" + cid)) return SUBTAB_BY_CONTENT[cid]; }
+    }
+    return null;
+  }
+  function subtabFallbackLabel(card){
+    var h2 = card.querySelector ? card.querySelector("h2") : null;
+    if (!h2) return "・";
+    var txt = h2.textContent || "";
+    var en = h2.querySelector ? h2.querySelector(".en") : null;
+    if (en && en.textContent) txt = txt.split(en.textContent).join("");
+    txt = txt.replace(/[（(][^）)]*[）)]/g, "").replace(/^\s*[^\w一-鿿]+/, "").trim();
+    if (txt.length > 6) txt = txt.slice(0, 6);
+    return txt || "・";
+  }
+  function showSubTabEntry(entry, idx){
+    subtabState[entry.panel.id] = idx;
+    entry.cards.forEach(function(c, i){ c.classList.toggle("subtab-off", i !== idx); });
+    entry.btns.forEach(function(b, i){
+      b.classList.toggle("on", i === idx);
+      b.setAttribute("aria-selected", i === idx ? "true" : "false");
+    });
+    var shown = entry.cards[idx];
+    if (shown && shown.querySelector && shown.querySelector("#chart-sales")){
+      try{ window.dispatchEvent(new Event("resize")); }catch(e){}
+      if (typeof renderAdmin === "function" && typeof adminOK !== "undefined" && adminOK){
+        try{ renderAdmin(); }catch(e){}
+      }
+    }
+  }
+  window.showSubTab = function(panelId, idx){
+    for (var i = 0; i < subtabBuilt.length; i++){
+      if (subtabBuilt[i].panel.id === panelId){ showSubTabEntry(subtabBuilt[i], idx); return; }
+    }
+  };
+  window.refreshSubTabLabels = function(){
+    subtabBuilt.forEach(function(entry){
+      entry.fb.forEach(function(f){ f.btn.textContent = subtabFallbackLabel(f.card); });
+    });
+  };
+  window.buildSubTabs = function(){
+    if (!document.querySelectorAll || !document.createElement) return;
+    var panels = document.querySelectorAll(".htab-panel");
+    Array.prototype.forEach.call(panels, function(panel){
+      if (!panel.id || panel.dataset.subtabbed) return;
+      var cards = Array.prototype.filter.call(panel.children, function(ch){
+        return ch.classList && ch.classList.contains("card");
+      });
+      if (cards.length < 2) return;
+      panel.dataset.subtabbed = "1";
+      var bar = document.createElement("div");
+      bar.className = "subtab-bar";
+      bar.setAttribute("role", "tablist");
+      var entry = { panel: panel, cards: cards, btns: [], fb: [] };
+      cards.forEach(function(card, i){
+        var b = document.createElement("button");
+        b.type = "button";
+        b.setAttribute("role", "tab");
+        var key = subtabKeyFor(card);
+        if (key){
+          b.setAttribute("data-i18n", key);
+          b.textContent = (typeof t === "function") ? t(key) : key;
+        } else {
+          b.textContent = subtabFallbackLabel(card);
+          entry.fb.push({ btn: b, card: card });
+        }
+        b.addEventListener("click", function(){ showSubTabEntry(entry, i); });
+        bar.appendChild(b);
+        entry.btns.push(b);
+      });
+      panel.insertBefore(bar, panel.firstChild);
+      subtabBuilt.push(entry);
+      showSubTabEntry(entry, subtabState[panel.id] || 0);
+    });
+  };
+  try{ window.buildSubTabs(); }catch(e){}
+  if (typeof applyI18n === "function"){
+    var _applyI18nSub = applyI18n;
+    applyI18n = function(){ _applyI18nSub.apply(this, arguments); window.refreshSubTabLabels(); };
+  }
 })();
 </script>
 

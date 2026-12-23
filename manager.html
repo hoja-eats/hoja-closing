@@ -562,7 +562,7 @@
       <div class="card">
         <h2><span data-i18n="depTitle">💰 每週應存入現金與小費（週日–週六）</span><span class="en">Deposit &amp; Tips</span></h2>
         <div class="scrollx"><table class="dt" id="tbl-deposit"></table></div>
-        <div class="hint" data-i18n="depHint">「袋中現金」＝當週每日 Envelope 合計；「應存入銀行」＝袋中現金 − 現金小費（現金小費留在店裡直接發放，不存入銀行）。金額已四捨五入至最近的 $0.05（配合現金面額），與實際存入金額一致。「領出給店長」＝總公司從戶頭領出交給店長的淨額＝刷卡小費的 95%（領出總額＝刷卡小費＋現金小費的 5%，抽出公司 5%＝小費合計的 5% 後，餘額交給店長；現金小費留在店裡，由店長用其中 95% 發放）。</div>
+        <div class="hint" data-i18n="depHint">「袋中現金」＝當週每日 Envelope 合計；「應存入銀行」＝袋中現金 − 現金小費（現金小費留在店裡直接發放，不存入銀行）。金額已四捨五入至最近的 $0.05（配合現金面額），與實際存入金額一致。「領出給店長」＝總公司從戶頭領出交給店長的淨額：領出只領刷卡小費，先扣公司 5%（＝小費合計〔現金＋刷卡〕的 5%，含現金小費的 5% 份額）後，餘額交給店長；現金小費全數留在店裡發放，店長手上合計（現金小費＋領出給店長）＝小費合計的 95%。</div>
       </div>
 
             </div>
@@ -844,7 +844,7 @@ var I18N = {
   pettyTitle:{zh:"🧾 Petty Cash 零用金",en:"🧾 Petty Cash"}, pettyHint2:{zh:"這裡記的是獨立的零用金帳，和收銀機分開記。員工請款（從收銀機拿現金買東西）請填結帳表的「請款」欄，不要記在這裡。餘額低於 $100，系統會自動通知 Erica。",en:"This is a separate petty-cash ledger, apart from the till. Employee cash claims (cash taken from the till for purchases) belong in the closing form's Claims field, not here. Erica is notified automatically when the balance drops below $100."}, pettyBal:{zh:"目前餘額",en:"Balance"}, pettyLow:{zh:"⚠️ 餘額低於 $100，請通知總公司補充",en:"⚠️ Below $100 — please ask head office to top up"}, pettyStore:{zh:"店別",en:"Store"}, pettyDate:{zh:"日期",en:"Date"}, pettyKind:{zh:"類型",en:"Type"}, pettyKindOut:{zh:"支出",en:"Expense"}, pettyKindIn:{zh:"收入（補充）",en:"Income (top-up)"}, pettyAmt:{zh:"金額",en:"Amount"}, pettyNote:{zh:"備註",en:"Note"}, pettyNotePh:{zh:"例：買清潔用品",en:"e.g. cleaning supplies"}, pettyAdd:{zh:"記一筆",en:"Add entry"}, pettySaving:{zh:"儲存中…",en:"Saving…"}, pettyAdded:{zh:"已記錄 ✓",en:"Saved ✓"}, pettyAddFail:{zh:"記錄失敗，請重試",en:"Save failed, please retry"}, pettyBadAmt:{zh:"請輸入正確金額",en:"Please enter a valid amount"}, pettyRecent:{zh:"最近紀錄",en:"Recent entries"}, pettyBy:{zh:"經手",en:"By"}, pettyEmpty:{zh:"尚無紀錄",en:"No entries yet"}, exportTitle:{zh:"⬇️ 匯出",en:"⬇️ Export"},
   btnExpWeekly:{zh:"匯出週表 CSV（日期／Cash／Credit／Other）",en:"Export weekly CSV (Date / Cash / Credit / Other)"},
   depTitle:{zh:"💰 每週應存入現金與小費（週日–週六）",en:"💰 Weekly Cash to Deposit & Tips (Sun–Sat)"},
-  depHint:{zh:"「袋中現金」＝當週每日 Envelope 合計；「應存入銀行」＝袋中現金 − 現金小費（現金小費留在店裡直接發放，不存入銀行）。金額已四捨五入至最近的 $0.05（配合現金面額），與實際存入金額一致。「領出給店長」＝總公司從戶頭領出交給店長的淨額＝刷卡小費的 95%（領出總額＝刷卡小費＋現金小費的 5%，抽出公司 5%＝小費合計的 5% 後，餘額交給店長；現金小費留在店裡，由店長用其中 95% 發放）。",en:"\"Cash to Deposit\" = the week's Envelope total minus cash tips (cash tips stay at the store for payout, not deposited). \"To Manager\" = the net amount head office withdraws from the account and hands to the manager = 95% of card tips (total withdrawn = card tips + 5% of cash tips; after the company 5% (5% of total tips) is set aside, the remainder goes to the manager; cash tips stay at the store and the manager pays out 95% of them)."},
+  depHint:{zh:"「袋中現金」＝當週每日 Envelope 合計；「應存入銀行」＝袋中現金 − 現金小費（現金小費留在店裡直接發放，不存入銀行）。金額已四捨五入至最近的 $0.05（配合現金面額），與實際存入金額一致。「領出給店長」＝總公司從戶頭領出交給店長的淨額：領出只領刷卡小費，先扣公司 5%（＝小費合計〔現金＋刷卡〕的 5%，含現金小費的 5% 份額）後，餘額交給店長；現金小費全數留在店裡發放，店長手上合計（現金小費＋領出給店長）＝小費合計的 95%。",en:"\"Cash to Deposit\" = the week's Envelope total minus cash tips (cash tips stay at the store for payout, not deposited). \"To Manager\" = the net amount head office withdraws from the account and hands to the manager: only card tips are withdrawn, and the company 5% (= 5% of total tips, cash + card, including the 5% share of cash tips) is deducted from the withdrawal first, with the remainder going to the manager; cash tips stay at the store in full for payout, so the manager's total on hand (cash tips + To Manager) = 95% of total tips."},
   thDeposit:{zh:"應存入銀行",en:"Cash to Deposit"}, thEnvWeek:{zh:"袋中現金（週合計）",en:"Envelope (week)"},
   thCashTipsW:{zh:"現金小費",en:"Cash Tips"},
   thCardTipsW:{zh:"刷卡小費",en:"Card Tips"},
@@ -2372,7 +2372,7 @@ function renderDeposit(){
     var cash = sum(rs,"cashTips");
     var card = sum(rs,"cardTips");
     var tot = round2(cash + card);
-    return "<tr><td>"+storeName(g.store)+"</td><td>"+g.week+"</td><td>"+money(sum(rs,"envelope"))+"</td><td><b>"+money(round5(sum(rs,"envelope") - cash))+"</b></td><td>"+money(cash)+"</td><td>"+money(card)+"</td><td>"+money(tot)+"</td><td>"+money(round2(tot*0.10))+"</td><td>"+money(round2(tot*0.05))+"</td><td>"+money(round2(tot*0.85))+"</td><td><b>"+money(round2(round2(card + cash*0.05) - round2(tot*0.05)))+"</b></td></tr>";
+    return "<tr><td>"+storeName(g.store)+"</td><td>"+g.week+"</td><td>"+money(sum(rs,"envelope"))+"</td><td><b>"+money(round5(sum(rs,"envelope") - cash))+"</b></td><td>"+money(cash)+"</td><td>"+money(card)+"</td><td>"+money(tot)+"</td><td>"+money(round2(tot*0.10))+"</td><td>"+money(round5(tot*0.05))+"</td><td>"+money(round2(tot*0.85))+"</td><td><b>"+money(round2(card - round5(tot*0.05)))+"</b></td></tr>";
   }).join("");
   $("tbl-deposit").innerHTML = th + tb;
   var sel = $("emp-week");
