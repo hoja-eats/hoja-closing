@@ -907,7 +907,7 @@ var I18N = {
   laborBandTitle:{zh:"👥 人事成本 · 本期間",en:"👥 Labor Cost · This Period"},
   primeBandTitle:{zh:"🎯 Prime Cost · 近 4 週滾動",en:"🎯 Prime Cost · Last 4 Weeks"},
   primeBandSub:{zh:"人事 {labor} ＋ 食材 {food} ÷ 營業額 {net}（{start} ～ {end}）",en:"Labor {labor} + Food {food} ÷ Sales {net} ({start} – {end})"},
-  primeNote:{zh:"食材＝本地食材採購（不含台灣船運進貨）；二店為中央廚房，採購含供應一、三店的部分。目標 55–60%。",en:"Food = local food purchases (excl. Taiwan shipments). Store 2 is the central kitchen; its purchases include supplies for Stores 1 & 3. Target 55–60%."},
+  primeNote:{zh:"食材＝本地食材採購（不含台灣船運進貨）；二店為中央廚房，採購含供應一、三店的部分；二店營業額已扣除 CKO 內部銷售（與人事成本率同口徑）。目標 55–60%。",en:"Food = local food purchases (excl. Taiwan shipments). Store 2 is the central kitchen; its purchases include supplies for Stores 1 & 3. Store 2 sales exclude CKO internal sales (same basis as labor %). Target 55–60%."},
   thFood:{zh:"食材採購",en:"Food Purchases"},
   laborBandSub:{zh:"人事成本 {amt} ÷ 營業額 {net}",en:"Labor {amt} ÷ Sales {net}"},
   laborBandNote:{zh:"同時有營業額與人事成本的日子",en:"Days with both sales & labor"},
@@ -2149,7 +2149,7 @@ function renderAdmin(){
     fFood = round2(fFood + (parseFloat(f.purchases) || 0)); fWeeks++; fWeekSet[ws] = true;
   });
   if (fWeeks){
-    allRecords.filter(ownStore).forEach(function(r){ if (fWeekSet[weekKeyOf(r.date)]) fNet = round2(fNet + (parseFloat(r.netSales) || 0)); });
+    allRecords.filter(ownStore).forEach(function(r){ if (fWeekSet[weekKeyOf(r.date)]) fNet = round2(fNet + (parseFloat(r.netSales) || 0) - (r.store === "二店" ? (parseFloat(r.ckSales) || 0) : 0)); });
   }
   var band = $("admin-labor-band");
   if (lrows.length){
@@ -2183,7 +2183,7 @@ function renderAdmin(){
     var pe = new Date(pSunD); pe.setDate(pSunD.getDate() + 6);
     var pEnd = isoOf(pe);
     var pNet = 0, pLabor = 0, pFood = 0;
-    ownRecs.forEach(function(r){ if (r.date >= pStart && r.date <= pEnd) pNet = round2(pNet + (parseFloat(r.netSales)||0)); });
+    ownRecs.forEach(function(r){ if (r.date >= pStart && r.date <= pEnd) pNet = round2(pNet + (parseFloat(r.netSales)||0) - (r.store === "二店" ? (parseFloat(r.ckSales)||0) : 0)); });
     (allLabor || []).filter(ownStore).forEach(function(l){ if (l.date >= pStart && l.date <= pEnd) pLabor = round2(pLabor + (parseFloat(l.laborCost)||0)); });
     (allFood || []).filter(ownStore).forEach(function(f){ if (f.weekStart >= pStart && f.weekStart <= pEndSun) pFood = round2(pFood + (parseFloat(f.purchases)||0)); });
     if (pNet > 0 && (pLabor > 0 || pFood > 0)){
