@@ -363,7 +363,7 @@ function primeSums(store, win){
   var net = 0, labor = 0, food = 0;
   allRecords.forEach(function(r){
     if (store && r.store !== store) return;
-    if (r.date >= win.start && r.date <= win.end) net = round2(net + (parseFloat(r.netSales)||0) - (r.store === "二店" ? (parseFloat(r.ckSales)||0) : 0));
+    if (r.date >= win.start && r.date <= win.end) net = round2(net + (parseFloat(r.netSales)||0));
   });
   allLabor.forEach(function(l){
     if (store && l.store !== store) return;
