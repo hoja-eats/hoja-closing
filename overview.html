@@ -696,7 +696,8 @@ function render(){
     var envBad = (r.envTotal !== null && r.envTotal !== undefined && r.envTotal !== 0 && r.envTotal !== "" && round2(r.envTotal) !== round2(parseFloat(r.envelope)||0));
     var lb = findLabor(r.store, r.date);
     var laborCell = lb ? "<b>" + money(lb.laborCost) + "</b>" + (lb.status === "暫定" ? ' <span class="muted">暫定</span>' : "") : "—";
-    var lpctVal = (lb && (parseFloat(r.netSales)||0) > 0) ? (parseFloat(lb.laborCost)||0) / (parseFloat(r.netSales)||0) * 100 : null;
+    var lpBase = (parseFloat(r.netSales)||0) - ((r.store === "二店") ? (parseFloat(r.ckSales)||0) : 0);
+    var lpctVal = (lb && lpBase > 0) ? (parseFloat(lb.laborCost)||0) / lpBase * 100 : null;
     var laborPctCell = lpctVal === null ? "—" : '<span style="font-weight:700;color:' + (lpctVal >= 30 ? "#b91c1c" : (lpctVal >= 25 ? "#b45309" : "inherit")) + '">' + lpctVal.toFixed(1) + "%</span>";
     return '<tr><td><span class="store-tag ' + (STORE_CLASS[r.store]||"") + '">' + (r.store||"") + '</span></td>' +
       '<td>' + r.date + '</td><td>' + (o ? money(o.total) : "—") + '</td>' +

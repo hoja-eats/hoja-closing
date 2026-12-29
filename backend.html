@@ -978,7 +978,7 @@ var I18N = {
   tipNet:{zh:"本週每日淨營業額加總",en:"Sum of the week's daily net sales"},
   tipFood:{zh:"本週採購金額加總（依採購紀錄的週別歸週）",en:"Sum of the week's purchases (grouped by each purchase record's week)"},
   tipLabor:{zh:"本週每日人事成本加總",en:"Sum of the week's daily labor costs"},
-  tipLaborPct:{zh:"人事成本 ÷ 淨營業額 × 100%",en:"Labor cost ÷ net sales × 100%"},
+  tipLaborPct:{zh:"人事成本 ÷ 淨營業額 × 100%（二店淨營業額先扣除中央廚房 CKO 內部銷售）",en:"Labor cost ÷ net sales × 100% (Store 2 net sales excludes central-kitchen CKO internal sales)"},
   tipCash:{zh:"本週每日現金銷售加總",en:"Sum of the week's daily cash sales"},
   tipPayout:{zh:"本週每日員工請款加總",en:"Sum of the week's daily staff claim payouts"},
   tipCard:{zh:"本週每日刷卡銷售加總",en:"Sum of the week's daily card sales"},
@@ -1934,7 +1934,7 @@ function rtMinsOf(ts){ var h = parseInt(String(ts || "").slice(11, 13), 10), m =
 function rtPctOf(s){
   if (!s) return null;
   if (s.laborPct !== null && s.laborPct !== undefined && s.laborPct !== "") return parseFloat(s.laborPct);
-  var n = parseFloat(s.netSales) || 0;
+  var n = (parseFloat(s.netSales) || 0) - ((s.store === "二店") ? (parseFloat(s.ckSales) || 0) : 0);
   return n > 0 ? (parseFloat(s.laborCost) || 0) / n * 100 : null;
 }
 function rtPctColor(p){ return p === null ? "#ffffff" : (p >= 30 ? "#fca5a5" : (p >= 25 ? "#fcd34d" : "#86efac")); }
@@ -2131,7 +2131,7 @@ function renderAdmin(){
   var lrows = (allLabor || []).filter(ownStore).filter(inRange);
   var laborByDate = {}; lrows.forEach(function(l){ laborByDate[l.date] = l; });
   var lpLabor = 0, lpNet = 0;
-  lrows.forEach(function(l){ var rec = null; rows.forEach(function(r){ if (r.date === l.date) rec = r; }); if (rec){ lpLabor = round2(lpLabor + (parseFloat(l.laborCost)||0)); lpNet = round2(lpNet + (parseFloat(rec.netSales)||0)); } });
+  lrows.forEach(function(l){ var rec = null; rows.forEach(function(r){ if (r.date === l.date) rec = r; }); if (rec){ lpLabor = round2(lpLabor + (parseFloat(l.laborCost)||0)); lpNet = round2(lpNet + (parseFloat(rec.netSales)||0) - (rec.store === "二店" ? (parseFloat(rec.ckSales)||0) : 0)); } });
   var anyProv = lrows.some(function(l){ return l.status === "暫定"; });
   /* 食材成本（週結資料）：涵蓋所選期間的週次採購合計；% 以相同週次的營業額配對（同 Prime Cost 口徑） */
   var rgStart = "", rgEnd = "", rgToday = torontoTodayStr();
@@ -2231,7 +2231,8 @@ function renderAdmin(){
       oc = Math.abs(ot - FLOAT_AMT) > 0.001 ? '<span style="color:var(--bad);font-weight:700">'+money(ot)+"</span>" : money(ot); }
     var lb = laborByDate[r.date];
     var lCell = lb ? "<b>" + money(lb.laborCost) + "</b>" + (lb.status === "暫定" ? ' <span class="muted">' + t("laborProv") + "</span>" : "") : "—";
-    var lpV = (lb && (parseFloat(r.netSales)||0) > 0) ? (parseFloat(lb.laborCost)||0) / (parseFloat(r.netSales)||0) * 100 : null;
+    var lpBase = (parseFloat(r.netSales)||0) - ((r.store === "二店") ? (parseFloat(r.ckSales)||0) : 0);
+    var lpV = (lb && lpBase > 0) ? (parseFloat(lb.laborCost)||0) / lpBase * 100 : null;
     var lpCell = lpV === null ? "—" : '<span style="font-weight:700;color:' + (lpV >= 30 ? "#b91c1c" : (lpV >= 25 ? "#b45309" : "inherit")) + '">' + lpV.toFixed(1) + "%</span>";
     var evN = parseFloat(r.envTotal);
     var ec = (r.envTotal === undefined || r.envTotal === null || r.envTotal === "" || !evN) ? "—" :
@@ -2270,7 +2271,7 @@ function renderAdmin(){
   var wth = "<tr><th>"+t("thStore")+"</th><th>"+t("thWeek")+"</th><th>"+hq(t("thSettle"),"tipSettle")+"</th><th>"+t("thNet")+"</th><th>"+t("thFood")+"</th><th>"+t("thLabor")+"</th><th>"+hq(t("thLaborPct"),"tipLaborPct")+"</th><th>"+t("thCash")+"</th><th>"+t("thPayout")+"</th><th>"+t("thCard")+"</th><th>"+t("thTakeout")+"</th><th class=\"ckcol\">"+t("thCk")+"</th><th>"+"Total Tips"+"</th><th>"+"Card Tips"+"</th></tr>";
   var wtb = wk.map(function(k){
     var g = weeks[k]; var rs = g.rows;
-    var wl = wkLabor[k] || 0; var wnet = sum(rs,"netSales");
+    var wl = wkLabor[k] || 0; var wnet = sum(rs,"netSales"); if (g.store === "二店") wnet = round2(wnet - sum(rs,"ckSales"));
     var wlPct = wl > 0 && wnet > 0 ? wl / wnet * 100 : null;
     var wlCell = wl > 0 ? "<b>" + money(wl) + "</b>" : "—";
     var wlPctCell = wlPct === null ? "—" : '<span style="font-weight:700;color:' + (wlPct >= 30 ? "#b91c1c" : (wlPct >= 25 ? "#b45309" : "inherit")) + '">' + wlPct.toFixed(1) + "%</span>";
