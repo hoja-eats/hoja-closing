@@ -157,9 +157,9 @@ th:nth-child(2),td:nth-child(2){text-align:left}
   </div>
   <div class="htab-panel" id="ovtab-panel-weekly" role="tabpanel" hidden>
   <div class="card">
-    <h3 style="margin-top:0">週彙總 — 現金總結算 <span class="muted">（每週 Envelope 合計；應存入＝總結算 − 現金小費，已四捨五入至最近的 $0.05）</span></h3>
+    <h3 style="margin-top:0">週彙總 — 信封現金合計 <span class="muted">（每週信封現金加總＝現金銷售＋現金小費；應存入＝信封現金合計 − 現金小費，已四捨五入至最近的 $0.05）</span></h3>
     <div style="overflow-x:auto"><table>
-      <thead><tr><th>店別</th><th>週</th><th>天數</th><th>現金總結算</th><th>應存入銀行</th><th>現金支出</th><th>Card Tips</th><th>食材採購</th><th>人事成本</th><th>人事%</th></tr></thead>
+      <thead><tr><th>店別</th><th>週</th><th>天數</th><th>信封現金合計</th><th>應存入銀行</th><th>現金支出</th><th>Card Tips</th><th>食材採購</th><th>人事成本</th><th>人事%</th></tr></thead>
       <tbody id="weekly-body"></tbody>
     </table></div>
     <div style="height:10px"></div>
@@ -753,7 +753,7 @@ function exportCSV(){
     weeks[key].env = round2(weeks[key].env + (parseFloat(r.envelope)||0));
     weeks[key].cash = round2((weeks[key].cash||0) + (parseFloat(r.cashTips)||0));
   });
-  var lines = ["Store,Week Start,Week End,Days,Cash Settlement,Cash Tips,Cash to Deposit"];
+  var lines = ["Store,Week Start,Week End,Days,Envelope Total,Cash Tips,Cash to Deposit"];
   Object.keys(weeks).sort().forEach(function(k){
     var w = weeks[k];
     var end = new Date(w.week + "T12:00:00"); end.setDate(end.getDate() + 6);
