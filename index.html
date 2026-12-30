@@ -554,7 +554,7 @@
       <div class="card">
         <h2><span data-i18n="envDailyTitle">📩 每日信封</span><span class="en">Daily Envelope</span></h2>
         <div class="scrollx"><table class="dt" id="tbl-envelope"></table></div>
-        <div class="hint" data-i18n="envDailyHint">打開每日信封時照這個順序對：先對「信封總額」，再把「應存入銀行」取出存銀行，剩下的就是「現金小費」，留在店裡發放。「應存入銀行」＝信封總額 − 現金小費，已四捨五入至最近的 $0.05。</div>
+        <div class="hint" data-i18n="envDailyHint">打開每日信封時照這個順序對：先驗算「信封總額」＝現金銷售 − 現金支出 ＋ 現金小費（現金支出是結帳前已從收銀機付掉的錢；開店差額不為 0 的日子會再差那一筆），再把「應存入銀行」取出存銀行，剩下的就是「現金小費」，留在店裡發放。「應存入銀行」＝信封總額 − 現金小費，已四捨五入至最近的 $0.05。</div>
       </div>
       <div class="card">
         <h2><span data-i18n="depTitle">💰 每週應存入現金與小費（週日–週六）</span><span class="en">Deposit &amp; Tips</span></h2>
@@ -841,7 +841,7 @@ var I18N = {
   pettyTitle:{zh:"🧾 Petty Cash 零用金",en:"🧾 Petty Cash"}, pettyHint2:{zh:"這裡記的是獨立的零用金帳，和收銀機分開記。員工請款（從收銀機拿現金買東西）請填結帳表的「請款」欄，不要記在這裡。餘額低於 $100，系統會自動通知 Erica。",en:"This is a separate petty-cash ledger, apart from the till. Employee cash claims (cash taken from the till for purchases) belong in the closing form's Claims field, not here. Erica is notified automatically when the balance drops below $100."}, pettyBal:{zh:"目前餘額",en:"Balance"}, pettyLow:{zh:"⚠️ 餘額低於 $100，請通知總公司補充",en:"⚠️ Below $100 — please ask head office to top up"}, pettyStore:{zh:"店別",en:"Store"}, pettyDate:{zh:"日期",en:"Date"}, pettyKind:{zh:"類型",en:"Type"}, pettyKindOut:{zh:"支出",en:"Expense"}, pettyKindIn:{zh:"收入（補充）",en:"Income (top-up)"}, pettyAmt:{zh:"金額",en:"Amount"}, pettyNote:{zh:"備註",en:"Note"}, pettyNotePh:{zh:"例：買清潔用品",en:"e.g. cleaning supplies"}, pettyAdd:{zh:"記一筆",en:"Add entry"}, pettySaving:{zh:"儲存中…",en:"Saving…"}, pettyAdded:{zh:"已記錄 ✓",en:"Saved ✓"}, pettyAddFail:{zh:"記錄失敗，請重試",en:"Save failed, please retry"}, pettyBadAmt:{zh:"請輸入正確金額",en:"Please enter a valid amount"}, pettyRecent:{zh:"最近紀錄",en:"Recent entries"}, pettyBy:{zh:"經手",en:"By"}, pettyEmpty:{zh:"尚無紀錄",en:"No entries yet"}, exportTitle:{zh:"⬇️ 匯出",en:"⬇️ Export"},
   btnExpWeekly:{zh:"匯出週表 CSV（日期／Cash／Credit／Other）",en:"Export weekly CSV (Date / Cash / Credit / Other)"},
   envDailyTitle:{zh:"📩 每日信封",en:"📩 Daily Envelope"},
-  envDailyHint:{zh:"打開每日信封時照這個順序對：先對「信封總額」，再把「應存入銀行」取出存銀行，剩下的就是「現金小費」，留在店裡發放。「應存入銀行」＝信封總額 − 現金小費，已四捨五入至最近的 $0.05。",en:"When opening the daily envelope, check in this order: first the Envelope Total, then take out the Cash to Deposit for the bank — the rest is Cash Tips, which stays at the store for payout. Cash to Deposit = Envelope Total − Cash Tips, rounded to the nearest $0.05."},
+  envDailyHint:{zh:"打開每日信封時照這個順序對：先驗算「信封總額」＝現金銷售 − 現金支出 ＋ 現金小費（現金支出是結帳前已從收銀機付掉的錢；開店差額不為 0 的日子會再差那一筆），再把「應存入銀行」取出存銀行，剩下的就是「現金小費」，留在店裡發放。「應存入銀行」＝信封總額 − 現金小費，已四捨五入至最近的 $0.05。",en:"When opening the daily envelope, check in this order: first verify Envelope Total = Cash Sales - Cash Out + Cash Tips (cash out was already paid from the till before closing; on days with an opening difference the total differs by that amount), then take out the Cash to Deposit for the bank - the rest is Cash Tips, which stays at the store for payout. Cash to Deposit = Envelope Total - Cash Tips, rounded to the nearest $0.05."},
   thEnvTotal:{zh:"信封總額",en:"Envelope Total"},
   envDailyEmpty:{zh:"這個範圍內沒有結帳紀錄",en:"No closing records in this range"},
   depTitle:{zh:"💰 每週應存入現金與小費（週日–週六）",en:"💰 Weekly Cash to Deposit & Tips (Sun–Sat)"},
@@ -2326,16 +2326,17 @@ function renderEnvelope(){
   var tbl = $("tbl-envelope");
   if (!tbl) return;
   var rows = allRecords.filter(ownStore).filter(inRange).slice().sort(function(a,b){ return a.date<b.date?1:-1; });
-  var th = "<tr><th>" + t("thStore") + "</th><th>" + t("thDate") + "</th><th>" + t("thEnvTotal") + "</th><th>" + t("thDeposit") + "</th><th>" + t("thCashTipsW") + "</th></tr>";
+  var th = "<tr><th>" + t("thStore") + "</th><th>" + t("thDate") + "</th><th>" + t("thCash") + "</th><th>" + t("thPayout") + "</th><th>" + t("thCashTipsW") + "</th><th>" + t("thEnvTotal") + "</th><th>" + t("thDeposit") + "</th></tr>";
   if (!rows.length){
-    tbl.innerHTML = th + "<tr><td colspan=\"5\" class=\"muted\">"+t("envDailyEmpty")+"</td></tr>";
+    tbl.innerHTML = th + "<tr><td colspan=\"7\" class=\"muted\">"+t("envDailyEmpty")+"</td></tr>";
     return;
   }
   var tb = rows.map(function(r){
     var env = parseFloat(r.envelope)||0;
     var ct = parseFloat(r.cashTips)||0;
     var dep = round5(env - ct);
-    return "<tr><td>"+storeName(r.store||"")+"</td><td>"+(r.date||"").substring(5)+" "+(r.weekday||"")+"</td><td><b>"+money(env)+"</b></td><td><b>"+money(dep)+"</b></td><td>"+money(ct)+"</td></tr>";
+    var cl = claimsTotal(r);
+    return "<tr><td>"+storeName(r.store||"")+"</td><td>"+(r.date||"").substring(5)+" "+(r.weekday||"")+"</td><td>"+money(parseFloat(r.cashSales)||0)+"</td><td>"+(cl ? money(cl) : "—")+"</td><td>"+money(ct)+"</td><td><b>"+money(env)+"</b></td><td><b>"+money(dep)+"</b></td></tr>";
   }).join("");
   tbl.innerHTML = th + tb;
 }
