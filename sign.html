@@ -5,14 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>HOJA 小費簽收 · Tips Sign-off</title>
 <link rel="icon" href="icon.png">
-<meta name="theme-color" content="#F16822">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="小費簽收">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="manifest.json">
-<script>try{if(navigator.serviceWorker)navigator.serviceWorker.register("sw.js")}catch(e){}</script>
 <style>
   :root{
     --orange:#F16822; --green:#25BB74; --ink:#2b2320; --muted:#8a7d76;
@@ -127,8 +120,8 @@
 
 <script>
 /* HOJA 小費簽收（隱私版，後端 v3.36）— 獨立手寫頁，不經 build 流程產生。
-   與店長後台共用同一個後端（cfg 由 localStorage hoja_s1_cfg_v1 共用，
-   endpoint 預設同店長後台）。隱私原則：
+   與店長後台共用同一個後端（endpoint／店別讀 localStorage hoja_s1_cfg_v1，只讀不寫）。
+   密碼只留在這一頁的記憶體：不讀、不存、不清除結帳頁存在平板裡的密碼。隱私原則：
    - 未以 PIN 登入（店長／管理者）看不到任何資料，沒有公開查詢端點。
    - 清單只有姓名＋簽收狀態，不含金額／時數；點名字才顯示本人明細。
    - 送出成功後明細自 DOM 清除、回清單，該列只顯示已簽收與時間。
@@ -138,13 +131,11 @@ var DEFAULT_ENDPOINT = "https://script.google.com/macros/s/AKfycbxO6lz_u4VRalfLf
 var SIGN_EXCLUDE = { "三店": { "Kimberly Ou": true, "Andy Song": true } };
 
 function storeGet(k){ try { return window.localStorage.getItem(k); } catch (e) { return null; } }
-function storeSet(k, v){ try { window.localStorage.setItem(k, v); } catch (e) {} }
 function loadCfg(){
   try { var c = JSON.parse(storeGet(LS_CFG) || "{}");
-    return { endpoint: c.endpoint || DEFAULT_ENDPOINT, pin: c.pin || "", store: c.store || "一店", lang: c.lang || "zh" };
+    return { endpoint: c.endpoint || DEFAULT_ENDPOINT, pin: "", store: c.store || "一店", lang: c.lang || "zh" };
   } catch (e) { return { endpoint: DEFAULT_ENDPOINT, pin: "", store: "一店", lang: "zh" }; }
 }
-function saveCfg(){ storeSet(LS_CFG, JSON.stringify(cfg)); }
 var cfg = loadCfg();
 
 var WHO = null;          /* {role:"admin"} 或 {role, store, name} */
@@ -193,7 +184,6 @@ function doLogin(){
       WHO = j.who;
       cfg.pin = pin;
       if (j.who.store) cfg.store = j.who.store;
-      saveCfg();
       $("pin-input").value = "";
       f.textContent = "";
       enterMain();
@@ -216,7 +206,7 @@ function enterMain(){
 }
 function doLogout(){
   WHO = null; CUR = null; allTipsDist = []; allTipSign = [];
-  cfg.pin = ""; saveCfg();
+  cfg.pin = "";
   closeDetail();
   clearSignSearch();
   $("sign-list").innerHTML = "";
@@ -444,13 +434,7 @@ function submitSign(){
   });
 }
 
-/* ---------- 啟動：本機已記住密碼時自動登入（與店長後台同一份本機設定） ---------- */
-(function(){
-  if (cfg.pin){
-    $("pin-input").value = cfg.pin;
-    doLogin();
-  }
-})();
+/* 啟動：不自動登入，每次開啟都由店長親自輸入密碼（簽收須在店長面前進行）。 */
 </script>
 </body>
 </html>
